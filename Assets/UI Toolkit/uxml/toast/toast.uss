@@ -1,0 +1,66 @@
+/* Toasts: XP balloon-tip yellow cards stacked under the taskbar, centred, with a coloured left edge and icon per kind.
+   They never take clicks, so they cannot block the controls under them. The fade time comes from Settings/Toasts (set in code). */
+
+.toast-stack {
+    position: absolute;
+    top: 48px;              /* under the flight taskbar */
+    left: 0;
+    right: 0;
+    align-items: center;
+}
+
+.toast {
+    flex-direction: row;
+    align-items: center;
+    min-width: 260px;
+    max-width: 560px;
+    margin-bottom: 6px;
+    padding: 6px 12px 6px 8px;
+    border-width: 1px;
+    border-left-width: 5px;
+    border-radius: 3px;
+    border-color: rgb(118, 118, 118);
+    background-color: rgb(255, 255, 225);
+    opacity: 1;
+    translate: 0 0;
+    transition-property: opacity, translate;
+    transition-timing-function: ease-out;
+}
+
+.toast-hidden {
+    opacity: 0;
+    translate: 0 -10px;
+}
+
+.toast-icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 8px;
+    flex-shrink: 0;
+}
+
+.toast-text {
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    font-size: 17px;
+    color: rgb(0, 0, 0);
+    white-space: normal;
+}
+
+.toast-info {
+    border-left-color: rgb(49, 106, 197);
+}
+
+.toast-success {
+    border-left-color: rgb(30, 130, 40);
+}
+
+.toast-warning {
+    border-left-color: rgb(230, 140, 20);
+}
+
+.toast-error {
+    border-left-color: rgb(196, 56, 24);
+    background-color: rgb(255, 238, 232);
+}

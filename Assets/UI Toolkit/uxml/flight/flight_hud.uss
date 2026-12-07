@@ -1,0 +1,950 @@
+/*
+ * Flight screen. Each panel is wrapped in code as a Windows XP window (XpWindow: title bar, minimise, close, body), so the window look
+ * (frame, title bar, caption buttons, dock buttons) comes from theme/xp_theme.uss. This file keeps the layout of the columns and the
+ * look of what is inside the windows, using the XP colours through the --hud-* names the rules below were written with.
+ * A taskbar across the top (date and time, warp, warp to morning, the way out), then four areas, each figure shown once: flight
+ * (top-left), science and cheat (top-right), vessel and stages (bottom-left), navball (bottom-centre); the maneuver planner window is
+ * built in code and sits bottom-right in flight.
+ */
+
+:root {
+    /* Same screen-local step-up as the menu and VAB: the flight HUD reads clearly at 1280x768 without changing other XP screens. */
+    --xp-type-hero: 44px;
+    --xp-line-hero: 58px;
+    --xp-type-page-title: 34px;
+    --xp-line-page-title: 44px;
+    --xp-type-page-title-compact: 28px;
+    --xp-line-page-title-compact: 37px;
+    --xp-type-card-title: 20px;
+    --xp-line-card-title: 26px;
+    --xp-type-readout: 24px;
+    --xp-line-readout: 30px;
+    --xp-type-body: 19px;
+    --xp-line-body: 24px;
+    --xp-type-caption: 17px;
+    --xp-line-caption: 22px;
+
+    --hud-ink: var(--xp-body);
+    --hud-line: rgb(127, 157, 185);
+    --hud-white: var(--xp-text);
+    --hud-muted: var(--xp-text-muted);
+    --hud-dim: var(--xp-text-muted);
+    --hud-cyan: var(--xp-selection);
+    --hud-warn: var(--xp-warn);
+    --hud-good: var(--xp-good);
+
+    /* The taskbar's height; the window columns start below it. */
+    --top-bar-height: 44px;
+}
+
+/* ---- the taskbar across the top, in the XP title-bar blue ---- */
+
+.top-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: var(--top-bar-height);
+    flex-direction: row;
+    align-items: center;
+    padding: 0 8px;
+    background-image: url("/Assets/UI%20Toolkit/sprites/xp/xp_titlebar.png");
+    -unity-slice-left: 8;
+    -unity-slice-top: 8;
+    -unity-slice-right: 8;
+    -unity-slice-bottom: 8;
+}
+
+.top-bar-group {
+    flex-direction: row;
+    align-items: center;
+    margin-right: 14px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0.18);
+}
+
+.top-bar-text {
+    color: var(--xp-title-text);
+    font-size: var(--xp-type-body);
+    -unity-font-style: bold;
+    text-shadow: 1px 1px 0 var(--xp-title-shadow);
+    -unity-text-align: middle-left;
+    margin: 0 6px;
+}
+
+.top-bar .warp-label {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 150px;       /* fits "Warp x100,000": the buttons beside it must not move as the factor changes */
+    min-width: 150px;
+    color: var(--xp-title-text);
+    -unity-text-align: middle-center;
+}
+
+/* The date and time have fixed widths too, so the clock ticking or the date rolling over never pushes the warp controls along the bar. */
+.top-bar #date-label {
+    flex-shrink: 0;
+    width: 170px;       /* fits "Date 2026-12-05" */
+    min-width: 170px;
+}
+
+.top-bar #time-label {
+    flex-shrink: 0;
+    width: 150px;       /* fits "Time 23:59 UTC" */
+    min-width: 150px;
+}
+
+.top-bar-button {
+    width: 36px;
+    height: 32px;
+    min-width: 36px;
+    margin: 0 2px;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("/Assets/UI%20Toolkit/sprites/xp/xp_button.png");
+    -unity-slice-left: 4;
+    -unity-slice-top: 4;
+    -unity-slice-right: 4;
+    -unity-slice-bottom: 4;
+}
+
+.top-bar-button:hover {
+    background-image: url("/Assets/UI%20Toolkit/sprites/xp/xp_button_hover.png");
+}
+
+.top-bar-button:active,
+.top-bar-button.on {
+    background-image: url("/Assets/UI%20Toolkit/sprites/xp/xp_button_pressed.png");
+}
+
+.top-bar-button:disabled {
+    opacity: 0.5;
+}
+
+.top-bar-button .xp-icon {
+    width: 20px;
+    height: 20px;
+}
+
+.top-bar-spacer {
+    flex-grow: 1;
+}
+
+/* The exit button in the XP close-button red, so the way out is easy to find. */
+.exit-button {
+    background-image: none;
+    background-color: rgb(214, 66, 36);
+    border-width: 1px;
+    border-color: rgb(255, 255, 255);
+    border-radius: 4px;
+}
+
+.exit-button:hover {
+    background-image: none;
+    background-color: rgb(232, 96, 66);
+}
+
+.exit-button:active {
+    background-image: none;
+    background-color: rgb(178, 44, 20);
+}
+
+.exit-button .xp-icon {
+    -unity-background-image-tint-color: var(--xp-title-text);
+}
+
+/* Why warp to morning cannot start, or how long is left while it runs: under the taskbar, by the button. */
+.top-bar-note {
+    position: absolute;
+    top: var(--top-bar-height);
+    left: 340px;
+    max-width: 420px;
+    margin-top: 4px;
+    padding: 3px 8px;
+    white-space: normal;
+    font-size: var(--xp-type-caption);
+    color: var(--xp-text);
+    background-color: var(--xp-body);
+    border-width: 1px;
+    border-color: var(--xp-edge);
+    border-radius: 3px;
+}
+
+.flight-root {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    color: var(--hud-white);
+}
+
+.panel-title {
+    color: var(--xp-text);
+    font-size: var(--xp-type-card-title);
+    min-height: var(--xp-line-card-title);
+    -unity-font-style: bold;
+    margin-bottom: 4px;
+}
+
+.rows {
+    flex-direction: column;
+}
+
+.row {
+    color: var(--hud-white);
+    font-size: var(--xp-type-body);
+    min-height: var(--xp-line-body);
+    white-space: normal;
+}
+
+.muted {
+    color: var(--hud-muted);
+    font-size: var(--xp-type-caption);
+    min-height: var(--xp-line-caption);
+}
+
+.flight-column {
+    position: absolute;
+    top: 58px;   /* the taskbar's height and a 14 px gap */
+    width: 310px;
+    flex-direction: column;
+}
+
+.flight-left {
+    left: 14px;
+}
+
+.flight-right {
+    right: 14px;
+    width: 390px;
+}
+
+.status {
+    font-size: var(--xp-type-card-title);
+    min-height: var(--xp-line-card-title);
+    -unity-font-style: bold;
+    color: var(--hud-cyan);
+    margin-bottom: 6px;
+}
+
+.status.landed {
+    color: var(--hud-good);
+}
+
+.status.destroyed {
+    color: var(--hud-warn);
+}
+
+.button-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 8px;
+}
+
+/* Buttons: the same look as .xp-button in the theme. Labels wrap instead of overflowing the nine-sliced sprite. */
+.small-button {
+    min-height: 36px;
+    min-width: 80px;
+    margin: 0;
+    padding: 3px 9px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("/Assets/UI%20Toolkit/sprites/xp/xp_button.png");
+    -unity-slice-left: 4;
+    -unity-slice-top: 4;
+    -unity-slice-right: 4;
+    -unity-slice-bottom: 4;
+    color: var(--xp-text);
+    font-size: var(--xp-type-body);
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.small-button:hover {
+    background-image: url("/Assets/UI%20Toolkit/sprites/xp/xp_button_hover.png");
+}
+
+.small-button:active {
+    background-image: url("/Assets/UI%20Toolkit/sprites/xp/xp_button_pressed.png");
+}
+
+.small-button:disabled {
+    color: var(--xp-text-muted);
+}
+
+.warp-label {
+    flex-grow: 1;
+    font-size: var(--xp-type-body);
+    -unity-text-align: middle-center;
+    color: var(--hud-white);
+}
+
+.science-text {
+    font-size: var(--xp-type-body);
+    white-space: normal;
+    color: var(--hud-white);
+}
+
+.stage-panel {
+    position: absolute;
+    left: 14px;
+    bottom: 14px;
+    width: 300px;
+    max-height: 52%;
+}
+
+.stage-panel > .xp-body {
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.stage-scroll {
+    flex-shrink: 1;
+    min-height: 40px;
+}
+
+.stage-list {
+    flex-direction: column;
+}
+
+.stage-card {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 1px;
+    padding: 4px 6px;
+    border-width: 1px;
+    border-color: var(--hud-line);
+    border-radius: 3px;
+    background-color: rgb(255, 255, 255);
+}
+
+.stage-card.next {
+    border-color: var(--hud-cyan);
+    background-color: rgb(214, 228, 250);
+}
+
+.stage-card.spent {
+    opacity: 0.5;
+}
+
+.stage-card-title {
+    width: 34px;
+    flex-shrink: 0;
+    font-size: var(--xp-type-card-title);
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+    color: var(--hud-white);
+}
+
+.stage-card.next .stage-card-title {
+    color: var(--hud-cyan);
+}
+
+/* The stage's parts as staging icon chips (xp-stage-chip in the theme), wrapping when a stage holds many kinds. */
+.stage-card-chips {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-left: 6px;
+    margin-bottom: -3px;
+}
+
+/* Dragging stages in flight (StageDragDrop): the slots between cards widen while something is dragged; only stages still to come take part. */
+.stage-gap {
+    height: 3px;
+    border-radius: 2px;
+}
+
+.stage-list.dragging .stage-gap {
+    height: 14px;
+    background-color: rgba(49, 106, 197, 0.12);
+}
+
+.stage-gap.drop-hot,
+.stage-list.dragging .stage-gap.drop-hot {
+    background-color: rgba(49, 106, 197, 0.55);
+}
+
+.stage-card.drop-hot {
+    border-color: rgb(49, 106, 197);
+    background-color: rgb(232, 240, 254);
+}
+
+.stage-card-title.draggable:hover {
+    color: rgb(49, 106, 197);
+}
+
+.stage-card-ghost {
+    padding: 4px 8px;
+    border-width: 1px;
+    border-radius: 3px;
+    border-color: rgb(49, 106, 197);
+    background-color: rgb(213, 226, 248);
+    color: rgb(49, 106, 197);
+    font-size: var(--xp-type-caption);
+    -unity-font-style: bold;
+}
+
+/* The big green button, like XP's Start button. */
+.stage-button {
+    min-height: 44px;
+    margin: 8px 0 0 0;
+    padding: 2px 8px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("/Assets/UI%20Toolkit/sprites/xp/xp_dock.png");
+    -unity-slice-left: 5;
+    -unity-slice-top: 5;
+    -unity-slice-right: 5;
+    -unity-slice-bottom: 5;
+    color: rgb(255, 255, 255);
+    font-size: var(--xp-type-card-title);
+    -unity-font-style: bold;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    text-shadow: 1px 1px 0 rgb(20, 80, 30);
+}
+
+.stage-button:hover {
+    background-image: url("/Assets/UI%20Toolkit/sprites/xp/xp_dock_hover.png");
+}
+
+.stage-button:active {
+    -unity-background-image-tint-color: rgb(200, 200, 200);
+}
+
+.stage-button:disabled {
+    -unity-background-image-tint-color: rgb(190, 190, 190);
+    color: rgb(225, 225, 225);
+}
+
+.bottom-centre {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 14px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+.navball-panel {
+    width: 500px;
+}
+
+.navball-panel > .xp-body {
+    align-items: center;
+    padding: 6px 10px 10px 10px;
+    overflow: hidden;
+}
+
+/* The ball keeps its dark bezel: it is a picture of an instrument, not a Windows control. */
+.navball-ring {
+    width: 300px;
+    height: 300px;
+    margin-top: 4px;
+    margin-bottom: 4px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 200px;
+    border-width: 12px;
+    border-color: rgb(46, 52, 62);
+    background-color: rgb(18, 22, 30);
+}
+
+.navball-image {
+    width: 300px;
+    height: 300px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.readout-box {
+    min-width: 160px;
+    min-height: var(--xp-line-readout);
+    padding: 4px 12px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("/Assets/UI%20Toolkit/sprites/xp/xp_field.png");
+    -unity-slice-left: 3;
+    -unity-slice-top: 3;
+    -unity-slice-right: 3;
+    -unity-slice-bottom: 3;
+    color: var(--hud-good);
+    font-size: var(--xp-type-readout);
+    -unity-text-align: middle-center;
+}
+
+.speed-readout {
+    min-width: 180px;
+}
+
+.style-button {
+    margin-top: 4px;
+    min-width: 130px;
+}
+
+.morning-button {
+    margin-top: 6px;
+}
+
+.note {
+    margin-top: 4px;
+    white-space: normal;
+}
+
+.reticle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+}
+
+.reticle-bar {
+    position: absolute;
+    height: 6px;
+    border-radius: 1px;
+    background-color: rgb(255, 214, 51);
+}
+
+.reticle-wing-left {
+    left: -78px;
+    top: -3px;
+    width: 54px;
+}
+
+.reticle-wing-right {
+    left: 24px;
+    top: -3px;
+    width: 54px;
+}
+
+.reticle-v-left {
+    left: -38px;
+    top: 3px;
+    width: 42px;
+    rotate: 28deg;
+    transform-origin: 100% 50%;
+}
+
+.reticle-v-right {
+    left: -4px;
+    top: 3px;
+    width: 42px;
+    rotate: -28deg;
+    transform-origin: 0% 50%;
+}
+
+.reticle-dot {
+    position: absolute;
+    left: -6px;
+    top: -6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 6px;
+    background-color: rgb(255, 214, 51);
+}
+
+/* Outside any window, on the picture of space, so it is light with a shadow. */
+.back-hint {
+    position: absolute;
+    right: 14px;
+    bottom: 10px;
+    color: rgb(255, 255, 255);
+    font-size: var(--xp-type-caption);
+    text-shadow: 1px 1px 0 rgb(0, 0, 0);
+}
+
+
+
+.bars {
+    flex-direction: column;
+    margin-top: 6px;
+}
+
+.bar-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 4px;
+    margin-bottom: 4px;
+}
+
+/* A sub-heading inside a window (the orbit part of the flight window). */
+.section-title {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top-width: 1px;
+    border-top-color: var(--hud-line);
+    color: var(--hud-muted);
+    font-size: var(--xp-type-caption);
+    min-height: var(--xp-line-caption);
+    -unity-font-style: bold;
+}
+
+/* Date and time on one line in the clock window. */
+.clock-row {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.clock-text {
+    flex-shrink: 1;
+}
+
+/* Where the vessel is and the next event, between the status and the flight figures. */
+.context-rows {
+    margin-top: 6px;
+    margin-bottom: 6px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-top-color: var(--hud-line);
+    border-bottom-color: var(--hud-line);
+}
+
+/* A figure with its bar under it: the figure is the bar's label, so it is shown once. */
+.value-bar {
+    flex-direction: column;
+    margin-bottom: 6px;
+}
+
+.value-bar-label {
+    color: var(--hud-white);
+    font-size: var(--xp-type-body);
+    min-height: var(--xp-line-body);
+    margin-bottom: 2px;
+}
+
+.vessel-rows {
+    margin-bottom: 6px;
+}
+
+
+.bar-track {
+    flex-grow: 1;
+    height: 16px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("/Assets/UI%20Toolkit/sprites/xp/xp_bar_track.png");
+    -unity-slice-left: 3;
+    -unity-slice-top: 3;
+    -unity-slice-right: 3;
+    -unity-slice-bottom: 3;
+}
+
+.bar-track.tall {
+    height: 18px;
+}
+
+.bar-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("/Assets/UI%20Toolkit/sprites/xp/xp_bar_fill.png");
+    -unity-slice-left: 2;
+    -unity-slice-top: 2;
+    -unity-slice-right: 2;
+    -unity-slice-bottom: 2;
+}
+
+.bar-fill.fuel {
+    -unity-background-image-tint-color: rgb(110, 200, 80);
+}
+
+.bar-fill.thrust {
+    -unity-background-image-tint-color: rgb(255, 150, 50);
+}
+
+.bar-fill.altitude {
+    -unity-background-image-tint-color: rgb(60, 130, 230);
+}
+
+.bar-fill.orbit {
+    -unity-background-image-tint-color: rgba(60, 130, 230, 0.9);
+}
+
+.bar-mark {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 2px;
+    left: 50%;
+    background-color: rgb(255, 120, 0);
+}
+
+.navball-stack {
+    width: 372px;
+    height: 372px;
+    margin-top: 4px;
+    align-items: center;
+    justify-content: center;
+}
+
+.arc-gauge {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    --track-color: rgba(0, 60, 116, 0.18);
+    --fill-color: rgb(49, 106, 197);
+    --gauge-width: 9;
+}
+
+.arc-gauge.gforce {
+    --fill-color: rgb(230, 140, 20);
+}
+
+.gauge-label {
+    position: absolute;
+    bottom: 4px;
+}
+
+.gauge-left {
+    left: 8px;
+}
+
+.gauge-right {
+    right: 8px;
+}
+
+.attitude-title {
+    margin-top: 2px;
+    margin-bottom: 0;
+}
+
+/* The ball with a column of buttons on each side: the vector toggles on the left, the hold buttons on the right. */
+.navball-middle {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.vector-row {
+    flex-direction: column;
+    flex-shrink: 0;
+    justify-content: center;
+    margin: 0 2px;
+}
+
+.vector-button {
+    min-width: 42px;
+    margin: 1px;
+    padding: 1px 3px;
+    font-size: var(--xp-type-body);
+}
+
+.hold-title {
+    align-self: center;
+    margin-bottom: 2px;
+    font-size: var(--xp-type-caption);
+    color: var(--hud-dim);
+}
+
+/* A switched-on button looks pressed in and its text turns blue. */
+.vector-button.on {
+    background-image: url("/Assets/UI%20Toolkit/sprites/xp/xp_button_pressed.png");
+    color: var(--hud-cyan);
+    -unity-font-style: bold;
+}
+
+.toggle-button {
+    min-width: 132px;
+}
+
+.toggle-button.on {
+    background-image: url("/Assets/UI%20Toolkit/sprites/xp/xp_button_pressed.png");
+    color: var(--hud-cyan);
+    -unity-font-style: bold;
+}
+
+.navball-buttons {
+    margin-top: 2px;
+}
+
+.rcs-button,
+.point-burn-button {
+    min-width: 108px;
+}
+
+.navball-buttons .toggle-button {
+    min-width: 0;
+}
+
+.rcs-button .xp-icon,
+.point-burn-button .xp-icon {
+    width: 16px;
+    height: 16px;
+    -unity-background-image-tint-color: var(--hud-dim);
+}
+
+.rcs-button.on .xp-icon,
+.point-burn-button.on .xp-icon {
+    -unity-background-image-tint-color: var(--hud-cyan);
+}
+
+.cheat-field-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 6px;
+}
+
+.cheat-field-label {
+    width: 140px;
+    font-size: var(--xp-type-caption);
+    color: var(--hud-white);
+}
+
+.cheat-field {
+    flex-grow: 1;
+    margin: 0;
+}
+
+.cheat-field > .unity-base-text-field__input {
+    color: var(--xp-text);
+    font-size: var(--xp-type-body);
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("/Assets/UI%20Toolkit/sprites/xp/xp_field.png");
+    -unity-slice-left: 3;
+    -unity-slice-top: 3;
+    -unity-slice-right: 3;
+    -unity-slice-bottom: 3;
+    border-width: 0;
+}
+
+.cheat-field > .unity-base-text-field__input:focus {
+    -unity-background-image-tint-color: rgb(214, 228, 250);
+}
+
+
+
+/* Navball vector buttons show an icon: dim when off, cyan when on. */
+.vector-button .xp-icon {
+    width: 18px;
+    height: 18px;
+    -unity-background-image-tint-color: var(--hud-dim);
+}
+
+.vector-button.on .xp-icon {
+    -unity-background-image-tint-color: var(--hud-cyan);
+}
+
+/* Floating map labels are created in code; their type comes from the shared scale. */
+.map-body-label,
+.map-marker-label {
+    font-size: var(--xp-type-body);
+    white-space: normal;
+}
+
+/* The map's warp-to-node control is icon-only: a state class shows it is running without rewriting its text. */
+.map-node-warp.on {
+    background-image: url("/Assets/UI%20Toolkit/sprites/xp/xp_button_pressed.png");
+}
+
+.map-node-warp.on .xp-icon {
+    -unity-background-image-tint-color: var(--hud-cyan);
+}
+
+/* Node, handle and hover markers are themed UI badges rather than round scene dots. Their size and tint come from Map.asset. */
+.map-badge {
+    position: absolute;
+    align-items: center;
+    justify-content: center;
+    border-width: 2px;
+    border-color: rgba(18, 22, 30, 0.9);
+    background-color: rgba(18, 22, 30, 0.72);
+}
+
+.map-node-badge,
+.map-hover-badge {
+    border-radius: 12px;
+}
+
+.map-handle-badge {
+    border-radius: 8px;
+}
+
+.map-badge > .xp-icon {
+    width: 16px;
+    height: 16px;
+}
+
+/* Map columns: the map's panels stack under the taskbar on each side; their top follows the bar's height in code. */
+.map-column {
+    position: absolute;
+    flex-direction: column;
+}
+
+.map-column > * {
+    margin-bottom: 8px;
+}
+
+/* Tracked objects (KSP's tracking station is the model): one row per craft, stage or other player's vessel; the focused one is selected. */
+.map-tracked-rows {
+    max-height: 320px;
+}
+
+.map-tracked-row {
+    flex-direction: row;
+    align-items: center;
+    margin: 1px 0;
+    padding: 3px 6px;
+    border-width: 0;
+    border-radius: 2px;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    -unity-text-align: middle-left;
+}
+
+.map-tracked-row:hover {
+    background-color: rgba(49, 106, 197, 0.18);
+}
+
+.map-tracked-row.selected {
+    background-color: var(--xp-selection);
+}
+
+.map-tracked-row .xp-icon {
+    width: 20px;
+    height: 20px;
+    margin-right: 8px;
+    -unity-background-image-tint-color: var(--xp-text);
+}
+
+.map-tracked-row.selected .xp-icon {
+    -unity-background-image-tint-color: var(--xp-selection-text);
+}
+
+.map-tracked-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.map-tracked-name {
+    -unity-font-style: bold;
+    font-size: var(--xp-type-body);
+    color: var(--xp-text);
+}
+
+.map-tracked-situation {
+    font-size: var(--xp-type-caption);
+    color: var(--xp-text-muted);
+}
+
+.map-tracked-row.selected .map-tracked-name,
+.map-tracked-row.selected .map-tracked-situation {
+    color: var(--xp-selection-text);
+}
+
+/* The map's filter and info buttons on the taskbar: pressed while the kind is shown or the info window is open. */
+.map-bar-tools {
+    margin-left: 6px;
+}

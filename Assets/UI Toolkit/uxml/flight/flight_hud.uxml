@@ -1,0 +1,133 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/uxml/flight/flight_hud.uss?fileID=7433441132597879392&amp;guid=9a3e6c04b2d84f71a8c5d0e1b7f36529&amp;type=3#flight_hud"/>
+    <!--
+        A taskbar across the top (date and time, warp, warp to morning, and on the right the way out), then four areas, each figure shown once:
+        top-left the flight (status, where the vessel is and what comes next, altitude, speeds, orbit); top-right science and the cheat tool;
+        bottom-left the vessel (thrust and fuel bars, mass, stages); bottom-centre the navball.
+        The maneuver planner (node, burn and SENS) is built in code on the document root, so the map shares it.
+    -->
+    <!-- The taskbar sits outside flight-root so it stays on screen while the map view hides the flight panels. -->
+    <ui:VisualElement name="top-bar" class="top-bar">
+        <ui:VisualElement class="top-bar-group clock-group">
+            <ui:Label name="date-label" class="top-bar-text"/>
+            <ui:Label name="time-label" class="top-bar-text top-bar-time"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="top-bar-group warp-group">
+            <ui:Button name="warp-slower" class="top-bar-button"/>
+            <ui:Label name="warp-label" class="top-bar-text warp-label"/>
+            <ui:Button name="warp-faster" class="top-bar-button"/>
+            <ui:Button name="warp-stop" class="top-bar-button"/>
+        </ui:VisualElement>
+        <ui:Button name="warp-morning" class="top-bar-button morning-icon"/>
+        <ui:VisualElement picking-mode="Ignore" class="top-bar-spacer"/>
+        <ui:Button name="exit-button" class="top-bar-button exit-button"/>
+    </ui:VisualElement>
+    <ui:Label name="warp-morning-note" picking-mode="Ignore" class="top-bar-note"/>
+    <ui:VisualElement name="flight-root" picking-mode="Ignore" class="flight-root">
+        <ui:VisualElement picking-mode="Ignore" class="flight-column flight-left">
+            <ui:VisualElement name="telemetry-panel" class="panel">
+                <ui:Label name="telemetry-title" class="panel-title"/>
+                <ui:Label name="status" class="status"/>
+                <ui:VisualElement name="navigation-rows" class="rows context-rows"/>
+                <ui:VisualElement name="flight-rows" class="rows"/>
+                <ui:VisualElement name="altitude-bar-row" class="bar-row">
+                    <ui:VisualElement name="altitude-track" class="bar-track">
+                        <ui:VisualElement name="altitude-fill" class="bar-fill altitude"/>
+                        <ui:VisualElement name="altitude-mark" class="bar-mark"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label name="orbit-title" class="section-title"/>
+                <ui:VisualElement name="orbit-rows" class="rows"/>
+                <ui:VisualElement name="orbit-bar-row" class="bar-row">
+                    <ui:VisualElement name="orbit-track" class="bar-track tall">
+                        <ui:VisualElement name="orbit-range" class="bar-fill orbit"/>
+                        <ui:VisualElement name="orbit-air-mark" class="bar-mark"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement picking-mode="Ignore" class="flight-column flight-right">
+            <ui:VisualElement name="science-panel" class="panel">
+                <ui:Label name="science-text" class="science-text"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="cheat-panel" class="panel">
+                <ui:Label name="cheat-title" class="panel-title"/>
+                <ui:VisualElement class="button-row">
+                    <ui:Button name="cheat-body-prev" class="small-button"/>
+                    <ui:Label name="cheat-body" class="warp-label"/>
+                    <ui:Button name="cheat-body-next" class="small-button"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="cheat-field-row">
+                    <ui:Label name="cheat-apoapsis-label" class="cheat-field-label"/>
+                    <ui:TextField name="cheat-apoapsis" class="cheat-field"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="cheat-field-row">
+                    <ui:Label name="cheat-periapsis-label" class="cheat-field-label"/>
+                    <ui:TextField name="cheat-periapsis" class="cheat-field"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="cheat-field-row">
+                    <ui:Label name="cheat-inclination-label" class="cheat-field-label"/>
+                    <ui:TextField name="cheat-inclination" class="cheat-field"/>
+                </ui:VisualElement>
+                <ui:Button name="cheat-fuel" class="small-button toggle-button morning-button"/>
+                <ui:Button name="cheat-spawn" class="small-button morning-button"/>
+                <ui:Label name="cheat-note" class="muted note"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="stage-panel" class="stage-panel panel">
+            <ui:Label name="stages-title" class="panel-title"/>
+            <ui:VisualElement name="vessel-bars" class="bars">
+                <ui:VisualElement class="value-bar">
+                    <ui:Label name="thrust-bar-label" class="value-bar-label"/>
+                    <ui:VisualElement class="bar-track">
+                        <ui:VisualElement name="thrust-fill" class="bar-fill thrust"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="value-bar">
+                    <ui:Label name="fuel-bar-label" class="value-bar-label"/>
+                    <ui:VisualElement class="bar-track">
+                        <ui:VisualElement name="fuel-fill" class="bar-fill fuel"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="vessel-rows" class="rows vessel-rows"/>
+            <ui:ScrollView name="stage-scroll" class="stage-scroll">
+                <ui:VisualElement name="stage-list" class="stage-list"/>
+                <ui:Label name="stage-none" class="muted"/>
+            </ui:ScrollView>
+            <ui:Button name="stage-button" class="stage-button"/>
+        </ui:VisualElement>
+        <ui:VisualElement picking-mode="Ignore" class="bottom-centre">
+            <ui:VisualElement name="navball-panel" class="navball-panel">
+                <ui:Label name="speed-readout" picking-mode="Ignore" class="readout-box speed-readout"/>
+                <ui:VisualElement class="navball-middle">
+                <ui:VisualElement name="vector-row" class="vector-row"/>
+                <ui:VisualElement name="navball-stack" picking-mode="Ignore" class="navball-stack">
+                    <ui:Label name="throttle-title" picking-mode="Ignore" class="panel-title gauge-label gauge-left"/>
+                    <ui:Label name="gforce-readout" picking-mode="Ignore" class="panel-title gauge-label gauge-right"/>
+                    <ui:VisualElement picking-mode="Ignore" class="navball-ring">
+                        <ui:VisualElement name="navball-image" picking-mode="Ignore" class="navball-image" style="width: 300px; height: 300px;"/>
+                        <ui:VisualElement picking-mode="Ignore" class="reticle">
+                            <ui:VisualElement class="reticle-bar reticle-wing-left"/>
+                            <ui:VisualElement class="reticle-bar reticle-wing-right"/>
+                            <ui:VisualElement class="reticle-bar reticle-v-left"/>
+                            <ui:VisualElement class="reticle-bar reticle-v-right"/>
+                            <ui:VisualElement class="reticle-dot"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="hold-row" class="vector-row"/>
+                </ui:VisualElement>
+                <ui:Label name="attitude-readout" picking-mode="Ignore" class="readout-box"/>
+                <ui:VisualElement name="option-row" class="button-row navball-buttons">
+                    <ui:Button name="navball-style" class="small-button style-button"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="button-row navball-buttons">
+                    <ui:Button name="rcs-button" class="small-button toggle-button rcs-button"/>
+                    <ui:Button name="point-burn-button" class="small-button toggle-button point-burn-button"/>
+                </ui:VisualElement>
+                <ui:Label name="attitude-title" picking-mode="Ignore" class="panel-title attitude-title"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,11 @@
+:root {
+    flex-grow: 1;
+    width: 100%;
+    height: 100%;
+}
+
+.loadinglabel {
+    align-self: flex-end;
+    font-size: var(--xp-type-hero);
+    min-height: var(--xp-line-hero);
+}

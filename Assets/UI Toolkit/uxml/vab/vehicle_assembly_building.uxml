@@ -1,0 +1,105 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/uxml/vab/vehicle_assembly_building.uss?fileID=7433441132597879392&amp;guid=2b52e63586e84a34b37b811951665ff2&amp;type=3#vehicle_assembly_building"/>
+    <ui:VisualElement name="vab-root" class="vab-root">
+        <ui:VisualElement class="vab-header">
+            <ui:Button name="back-to-menu" class="vab-back-button"/>
+            <ui:TextField name="craft-name" class="vab-craft-name-field"/>
+            <ui:Label name="vab-unsaved" class="vab-unsaved"/>
+            <ui:VisualElement class="vab-header-spacer"/>
+            <ui:Button name="vab-undo" class="vab-header-button" style="width: auto; max-width: none;"/>
+            <ui:Button name="vab-redo" class="vab-header-button" style="width: auto; max-width: none;"/>
+            <ui:VisualElement class="vab-header-gap"/>
+            <ui:Button name="vab-new" class="vab-header-button"/>
+            <ui:Button name="vab-load" class="vab-header-button" style="width: auto;"/>
+            <ui:Button name="vab-save" text="save craft" class="vab-header-button" style="width: auto; min-width: auto; max-width: none;"/>
+            <ui:Button name="vab-save-new" class="vab-header-button" style="width: auto; max-width: none;"/>
+            <ui:VisualElement class="vab-header-gap"/>
+            <ui:Button name="vab-tech" class="vab-header-button" style="width: auto; max-width: none;"/>
+            <ui:VisualElement class="vab-header-gap"/>
+            <ui:Button name="vab-launch" text="launch" class="vab-launch-button" style="max-width: none; min-width: auto; -unity-font-definition: initial;"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="vab-workspace">
+            <ui:VisualElement name="catalog-pane" class="vab-catalog">
+                <ui:Label name="catalog-title" class="vab-section-title"/>
+                <ui:VisualElement class="vab-search-row">
+                    <ui:TextField name="part-search" class="vab-search"/>
+                    <ui:Button name="part-search-clear" class="vab-search-clear"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="vab-catalog-toolbar">
+                    <ui:Label name="catalog-filter" class="vab-catalog-filter"/>
+                    <ui:Button name="catalog-layout-list" class="vab-layout-button"/>
+                    <ui:Button name="catalog-layout-grid" class="vab-layout-button"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="vab-catalog-body">
+                    <ui:ScrollView name="category-buttons" class="vab-categories" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden"/>
+                    <ui:VisualElement class="vab-catalog-main">
+                        <ui:ScrollView name="catalog-list" class="vab-catalog-list"/>
+                        <ui:VisualElement name="catalog-empty" class="vab-catalog-empty">
+                            <ui:Label name="catalog-empty-text" class="vab-empty-copy"/>
+                            <ui:Button name="catalog-clear-filter" class="vab-header-button vab-clear-filter"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="vab-center-column">
+                <ui:VisualElement class="vab-tools">
+                    <ui:Label name="view-title" class="vab-section-title"/>
+                    <ui:VisualElement class="vab-tool-spacer"/>
+                    <ui:VisualElement name="marker-buttons" class="vab-button-row vab-tool-group"/>
+                    <ui:VisualElement name="symmetry-buttons" class="vab-button-row"/>
+                    <ui:VisualElement name="tool-buttons" class="vab-button-row"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="vab-viewport" class="vab-viewport">
+                    <ui:Label name="held-hint" class="vab-viewport-hint"/>
+                    <ui:Label name="view-empty" class="vab-viewport-empty"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="stages-pane" class="vab-stages">
+                    <ui:VisualElement class="vab-stage-header">
+                        <ui:Label name="stage-title" class="vab-section-title"/>
+                    </ui:VisualElement>
+                    <ui:ScrollView name="stage-list" mode="Horizontal" class="vab-stage-list"/>
+                    <ui:Label name="stage-empty" class="vab-stage-empty"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="inspector-pane" class="vab-inspector">
+                <ui:ScrollView name="inspector-scroll" class="vab-inspector-scroll">
+                    <ui:Label name="readout-title" class="vab-section-title"/>
+                    <ui:VisualElement name="readout-list"/>
+                    <ui:VisualElement class="vab-inspector-divider"/>
+                    <ui:Label name="selected-title" class="vab-section-title"/>
+                    <ui:Label name="selected-info" class="vab-validation-copy"/>
+                    <ui:VisualElement name="selected-buttons" class="vab-button-row vab-selected-grid"/>
+                    <ui:VisualElement class="vab-inspector-divider"/>
+                    <ui:Label name="validation-title" class="vab-section-title"/>
+                    <ui:VisualElement name="validation-list"/>
+                </ui:ScrollView>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="vab-status" class="vab-status"/>
+        <ui:VisualElement name="saveload-overlay" class="vab-overlay">
+            <ui:VisualElement name="saveload-window" class="vab-overlay-panel">
+                <ui:Label name="saveload-title" class="vab-section-title"/>
+                <ui:ScrollView name="saveload-list" class="vab-saveload-list"/>
+                <ui:Label name="saveload-empty" class="vab-empty-copy"/>
+                <ui:Button name="saveload-close" class="vab-header-button"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="site-overlay" class="vab-overlay">
+            <ui:VisualElement name="site-window" class="vab-overlay-panel vab-site-panel">
+                <ui:Label name="site-title" class="vab-section-title"/>
+                <ui:TextField name="site-search"/>
+                <ui:ScrollView name="site-list" class="vab-saveload-list"/>
+                <ui:Label name="site-empty" class="vab-validation-copy"/>
+                <ui:Button name="site-close" class="vab-header-button"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="tech-overlay" class="vab-overlay">
+            <ui:VisualElement name="tech-window" class="vab-overlay-panel vab-tech-panel">
+                <ui:Label name="tech-title" class="vab-section-title"/>
+                <ui:Label name="tech-balance" class="vab-validation-copy"/>
+                <ui:ScrollView name="tech-list" class="vab-saveload-list"/>
+                <ui:Button name="tech-close" class="vab-header-button"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

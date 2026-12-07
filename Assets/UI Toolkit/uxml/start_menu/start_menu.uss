@@ -1,0 +1,272 @@
+:root {
+    width: 100%;
+    height: 100%;
+    --tss-ink: rgb(5, 9, 18);
+    --tss-white: rgb(247, 249, 252);
+    --tss-muted: rgb(143, 157, 177);
+    --tss-cyan: rgb(94, 215, 230);
+    /* Screen-local step up from the shared XP scale, so the menu stays readable at 1280x768. */
+    --xp-type-hero: 44px;
+    --xp-line-hero: 58px;
+    --xp-type-page-title: 34px;
+    --xp-line-page-title: 44px;
+    --xp-type-page-title-compact: 28px;
+    --xp-line-page-title-compact: 37px;
+    --xp-type-card-title: 20px;
+    --xp-line-card-title: 26px;
+    --xp-type-readout: 24px;
+    --xp-line-readout: 30px;
+    --xp-type-body: 19px;
+    --xp-line-body: 24px;
+    --xp-type-caption: 17px;
+    --xp-line-caption: 22px;
+}
+
+.screen {
+    flex-grow: 1;
+    width: 100%;
+    height: 100%;
+    min-width: 800px;
+    min-height: 500px;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--tss-white);
+    padding-left: 0;
+    padding-right: 3.5%;
+    padding-top: 2%;
+    padding-bottom: 1.5%;
+    overflow: hidden;
+}
+
+.tour-fade {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgb(0, 0, 0);
+    opacity: 0;
+}
+
+.main-menu-view {
+    flex-grow: 1;
+    flex-direction: column;
+}
+
+.top-bar,
+.bottom-bar {
+    flex-direction: row;
+    align-items: center;
+}
+
+.top-bar {
+    height: 48px;
+}
+
+.wordmark {
+    color: var(--tss-white);
+    font-size: var(--xp-type-page-title);
+    min-height: var(--xp-line-page-title);
+    -unity-font-style: bold;
+    letter-spacing: 5px;
+}
+
+.top-rule {
+    width: 1px;
+    height: 22px;
+    background-color: rgba(220, 235, 255, 0.28);
+    margin-left: 18px;
+    margin-right: 18px;
+}
+
+.top-caption,
+.status-label,
+.eyebrow,
+.footer-title,
+.footer-note,
+.version {
+    font-size: var(--xp-type-caption);
+    min-height: var(--xp-line-caption);
+    letter-spacing: 2px;
+    color: var(--tss-muted);
+}
+
+.status {
+    flex-direction: row;
+    align-items: center;
+    margin-left: auto;
+}
+
+.status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 4px;
+    background-color: var(--tss-cyan);
+    margin-right: 9px;
+}
+
+.status-label {
+    color: rgb(174, 201, 211);
+    font-size: var(--xp-type-caption);
+}
+
+.main-layout {
+    flex-grow: 1;
+    flex-direction: row;
+    align-items: stretch;
+}
+
+/* The menu is an XP dialog window (XpWindow, built in MainMenuController); the sprites and title bar come from theme/xp_theme.uss. */
+.menu-window {
+    width: 440px;
+    margin-left: 6%;
+    align-self: center;
+}
+
+.menu-window > .xp-body {
+    padding: 20px 24px 22px 24px;
+}
+
+.eyebrow {
+    color: var(--xp-selection);
+    font-size: var(--xp-type-caption);
+    -unity-font-style: bold;
+    margin-bottom: 8px;
+}
+
+.title {
+    color: var(--xp-text);
+    font-size: var(--xp-type-page-title);
+    min-height: var(--xp-line-page-title);
+    -unity-font-style: bold;
+    white-space: normal;
+    letter-spacing: 0;
+}
+
+.subtitle {
+    color: var(--xp-text-muted);
+    font-size: var(--xp-type-body);
+    min-height: var(--xp-line-body);
+    letter-spacing: 0;
+    margin-top: 6px;
+}
+
+.accent-rule {
+    width: 46px;
+    height: 2px;
+    background-color: var(--xp-selection);
+    margin-top: 16px;
+    margin-bottom: 14px;
+}
+
+.menu-list {
+    width: 100%;
+}
+
+/* The look of a button (sprites) comes from .xp-button, which these buttons also carry. */
+.menu-button {
+    height: 42px;
+    margin: 3px 0;
+    color: var(--xp-text);
+    -unity-text-align: middle-center;
+    font-size: var(--xp-type-body);
+    white-space: normal;
+    letter-spacing: 0;
+}
+
+.menu-button:focus {
+    background-image: url("/Assets/UI%20Toolkit/sprites/xp/xp_button_hover.png");
+}
+
+.menu-button.selected {
+    -unity-font-style: bold;
+}
+
+.bottom-bar {
+    height: 40px;
+    border-top-width: 1px;
+    border-top-color: rgba(220, 235, 255, 0.16);
+    padding-top: 13px;
+}
+
+.footer-title {
+    color: rgb(218, 226, 238);
+    font-size: var(--xp-type-caption);
+}
+
+.footer-note {
+    margin-left: 28px;
+    font-size: var(--xp-type-caption);
+    letter-spacing: 1px;
+}
+
+.version {
+    margin-left: auto;
+    font-size: var(--xp-type-caption);
+    letter-spacing: 1px;
+}
+
+.exit-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.exit-overlay { justify-content: center; align-items: center; background-color: rgba(0, 0, 0, 0.55); }
+.exit-window { width: 460px; }
+.exit-window > .xp-body { padding: 18px 20px 16px 20px; }
+.exit-copy { color: var(--xp-text); font-size: var(--xp-type-body); white-space: normal; }
+.exit-actions { flex-direction: row; justify-content: flex-end; align-items: center; margin-top: 22px; }
+.exit-actions .menu-button { width: 120px; margin-right: 8px; }
+.mp-window { width: 660px; }
+.mp-window > .xp-body { padding: 18px 20px 16px 20px; }
+.mp-field-label { color: var(--xp-text); font-size: var(--xp-type-body); margin-top: 14px; margin-bottom: 4px; }
+.mp-status { color: var(--xp-text); font-size: var(--xp-type-body); white-space: normal; margin-top: 12px; min-height: var(--xp-line-body); }
+.mp-players { height: 190px; margin-top: 2px; border-width: 1px; border-color: rgba(255, 255, 255, 0.25); }
+.mp-player-row { flex-direction: row; align-items: center; padding: 4px 8px; }
+.mp-swatch { width: 14px; height: 14px; margin-right: 10px; border-width: 1px; border-color: rgba(255, 255, 255, 0.6); }
+.mp-player-name { color: var(--xp-text); font-size: var(--xp-type-body); flex-grow: 1; }
+.mp-player-site { color: var(--xp-text); font-size: var(--xp-type-caption); opacity: 0.7; margin-right: 12px; }
+.mp-player-tag { color: var(--xp-text); font-size: var(--xp-type-caption); opacity: 0.7; }
+.mp-actions { flex-direction: row; justify-content: flex-end; align-items: center; margin-top: 16px; }
+.mp-actions .menu-button { width: 120px; margin-left: 8px; }
+.dialog-confirm-button { height: 42px; width: 130px; margin: 3px 0; color: var(--xp-warn); -unity-font-style: bold; font-size: var(--xp-type-body); white-space: normal; }
+
+/* Settings: the same XP dialog and buttons as the rest of the menu, with a tab strip above a scrolling page. */
+.settings-window { width: 700px; max-height: 86%; }
+.settings-window > .xp-body { padding: 16px 18px 14px 18px; }
+.settings-tabs { flex-direction: row; align-items: flex-end; margin-bottom: 10px; }
+.settings-tab { height: 34px; min-width: 100px; margin: 0 3px 0 0; padding: 3px 10px; }
+.settings-tab.selected { -unity-background-image-tint-color: var(--xp-selection); color: var(--xp-selection-text); -unity-font-style: bold; }
+.settings-page { min-height: 330px; max-height: 460px; }
+.settings-page[name="settings-page"] > .settings-tab-page { width: 100%; }
+.settings-note { color: var(--xp-text-muted); font-size: var(--xp-type-caption); white-space: normal; margin-top: 4px; margin-bottom: 10px; }
+.settings-row { flex-direction: row; align-items: center; min-height: 38px; margin: 2px 0; }
+.settings-row-label { flex-grow: 1; color: var(--xp-text); font-size: var(--xp-type-body); }
+.settings-stepper { flex-direction: row; align-items: center; flex-shrink: 0; }
+.settings-step-button { width: 34px; height: 34px; min-width: 34px; margin: 0 2px; padding: 0; -unity-text-align: middle-center; }
+.settings-value { min-width: 160px; max-width: 200px; height: 32px; margin: 0 2px; padding: 2px 6px; color: var(--xp-text); font-size: var(--xp-type-body); -unity-text-align: middle-center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.settings-controls { height: 360px; margin-top: 2px; border-width: 1px; border-color: rgba(0, 0, 0, 0.28); }
+.settings-control-row { flex-direction: row; align-items: center; padding: 6px 8px; }
+.settings-control-name { flex-grow: 1; color: var(--xp-text); font-size: var(--xp-type-body); }
+.settings-control-keys { width: 200px; color: var(--xp-text-muted); font-size: var(--xp-type-caption); -unity-text-align: middle-right; }
+.settings-details-title { color: var(--xp-text); font-size: var(--xp-type-card-title); min-height: var(--xp-line-card-title); -unity-font-style: bold; margin-bottom: 8px; }
+.settings-details-copy { color: var(--xp-text); font-size: var(--xp-type-body); white-space: normal; margin-bottom: 6px; }
+.settings-details-meta { color: var(--xp-text-muted); font-size: var(--xp-type-caption); letter-spacing: 1px; margin-top: 2px; }
+.settings-actions { flex-direction: row; justify-content: flex-end; align-items: center; margin-top: 12px; }
+.settings-actions .menu-button { width: 120px; margin-left: 8px; }
+
+/* Save slots (docs/SAVES.md): the world list for single player and for hosting. */
+.slots-window { width: 720px; }
+.slots-window > .xp-body { padding: 18px 20px 16px 20px; }
+.slots-list { height: 260px; margin-top: 12px; border-width: 1px; border-color: rgba(255, 255, 255, 0.25); }
+.slots-empty { color: var(--xp-text-muted); font-size: var(--xp-type-body); white-space: normal; margin-top: 8px; }
+.slot-row { flex-direction: column; align-items: stretch; margin: 2px 4px; padding: 6px 10px; -unity-text-align: middle-left; }
+.slot-row.selected { -unity-background-image-tint-color: var(--xp-selection); }
+.slot-row.selected .slot-name, .slot-row.selected .slot-details { color: var(--xp-selection-text); }
+.slot-name { color: var(--xp-text); font-size: var(--xp-type-body); -unity-font-style: bold; -unity-text-align: middle-left; }
+.slot-details { color: var(--xp-text-muted); font-size: var(--xp-type-caption); -unity-text-align: middle-left; white-space: normal; }
+.slots-tools { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; margin-top: 8px; }
+.slots-tools .menu-button { width: 150px; margin-right: 8px; margin-top: 4px; }
+.slots-confirm { margin-top: 8px; padding: 10px 12px; border-width: 1px; border-color: rgba(255, 255, 255, 0.35); }

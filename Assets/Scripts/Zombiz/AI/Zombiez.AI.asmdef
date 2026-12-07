@@ -1,0 +1,16 @@
+﻿{
+  "name": "Zombiez.AI",
+  "rootNamespace": "Zombiez.AI",
+  "references": [
+    "Zombiez.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

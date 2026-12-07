@@ -1,0 +1,20 @@
+:root {
+}
+
+.debug-label {
+    font-size: var(--xp-type-page-title);
+    min-height: var(--xp-line-page-title);
+    color: rgb(229, 229, 229);
+    -unity-font-definition: resource("FlatSkin/Font/Roboto-BlackItalic");
+}
+
+.separator {
+    width: 1px;
+    background-color: rgb(178, 178, 178);
+    height: auto;
+    margin-top: 0;
+    margin-right: 5px;
+    margin-bottom: 0;
+    margin-left: 5px;
+    min-height: 20px;
+}

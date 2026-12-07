@@ -1,0 +1,12 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/uxml/toast/toast.uss?fileID=7433441132597879392&amp;guid=a5459c908615440da44e4a9e184b1b9e&amp;type=3#toast"/>
+    <!--
+        One toast: a short message that says what happened after an action, or why it did not (warp refused, no node to warp to).
+        ToastHost instantiates this template once per message into its stack under the taskbar, adds toast-info, toast-success,
+        toast-warning or toast-error for the coloured edge and icon, and fades it out with toast-hidden. It never takes clicks.
+    -->
+    <ui:VisualElement name="toast" picking-mode="Ignore" class="toast toast-hidden">
+        <ui:VisualElement name="toast-icon" picking-mode="Ignore" class="xp-icon toast-icon"/>
+        <ui:Label name="toast-text" picking-mode="Ignore" class="toast-text"/>
+    </ui:VisualElement>
+</ui:UXML>

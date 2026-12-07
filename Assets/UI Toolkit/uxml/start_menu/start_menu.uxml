@@ -1,0 +1,108 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/uxml/start_menu/start_menu.uss?fileID=7433441132597879392&amp;guid=6e580b40df4e4417a78a7cc132e14b3d&amp;type=3#start_menu"/>
+    <ui:VisualElement name="start-menu" class="screen">
+        <ui:VisualElement name="tour-fade" picking-mode="Ignore" class="tour-fade"/>
+        <ui:VisualElement name="main-menu-view" class="main-menu-view">
+            <ui:VisualElement class="top-bar">
+                <ui:Label name="wordmark" class="wordmark"/>
+                <ui:VisualElement class="top-rule"/>
+                <ui:Label name="top-caption" class="top-caption"/>
+                <ui:VisualElement class="status">
+                    <ui:VisualElement class="status-dot"/>
+                    <ui:Label name="status-label" class="status-label"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="main-layout">
+                <ui:VisualElement name="menu-window" class="menu-window">
+                    <ui:Label name="eyebrow" class="eyebrow"/>
+                    <ui:Label name="title" class="title"/>
+                    <ui:Label name="subtitle" class="subtitle"/>
+                    <ui:VisualElement class="accent-rule"/>
+                    <ui:VisualElement class="menu-list">
+                        <ui:Button name="single-player" class="menu-button xp-button selected"/>
+                        <ui:Button name="multi-player" class="menu-button xp-button"/>
+                        <ui:Button name="settings" class="menu-button xp-button"/>
+                        <ui:Button name="credits" class="menu-button xp-button"/>
+                        <ui:Button name="exit" class="menu-button xp-button"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="bottom-bar">
+                <ui:Label name="footer-title" class="footer-title"/>
+                <ui:Label name="footer-note" class="footer-note"/>
+                <ui:Label name="version" class="version"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="exit-dialog" class="exit-overlay" style="display: none;">
+            <ui:VisualElement name="exit-window" class="exit-window">
+                <ui:Label name="exit-copy" class="exit-copy"/>
+                <ui:VisualElement class="exit-actions">
+                    <ui:Button name="exit-cancel" class="menu-button xp-button"/>
+                    <ui:Button name="exit-confirm" class="dialog-confirm-button xp-button"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="multiplayer-dialog" class="exit-overlay" style="display: none;">
+            <ui:VisualElement name="multiplayer-window" class="mp-window">
+                <ui:VisualElement name="mp-connect-page">
+                    <ui:Label name="mp-copy" class="exit-copy"/>
+                    <ui:Label name="mp-name-label" class="mp-field-label"/>
+                    <ui:TextField name="mp-name"/>
+                    <ui:Label name="mp-address-label" class="mp-field-label"/>
+                    <ui:TextField name="mp-address"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="mp-lobby-page" style="display: none;">
+                    <ui:Label name="mp-lobby-copy" class="exit-copy"/>
+                    <ui:Label name="mp-players-label" class="mp-field-label"/>
+                    <ui:ScrollView name="mp-players" class="mp-players"/>
+                </ui:VisualElement>
+                <ui:Label name="mp-status" class="mp-status"/>
+                <ui:VisualElement class="mp-actions">
+                    <ui:Button name="mp-back" class="menu-button xp-button"/>
+                    <ui:Button name="mp-leave" class="menu-button xp-button"/>
+                    <ui:Button name="mp-join" class="menu-button xp-button"/>
+                    <ui:Button name="mp-host" class="menu-button xp-button"/>
+                    <ui:Button name="mp-enter" class="menu-button xp-button"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="slots-dialog" class="exit-overlay" style="display: none;">
+            <ui:VisualElement name="slots-window" class="slots-window">
+                <ui:Label name="slots-copy" class="exit-copy"/>
+                <ui:ScrollView name="slots-list" class="slots-list"/>
+                <ui:Label name="slots-empty" class="slots-empty"/>
+                <ui:VisualElement class="slots-tools">
+                    <ui:Button name="slots-rename" class="menu-button xp-button"/>
+                    <ui:Button name="slots-duplicate" class="menu-button xp-button"/>
+                    <ui:Button name="slots-delete" class="menu-button xp-button"/>
+                    <ui:Button name="slots-quickload" class="menu-button xp-button"/>
+                </ui:VisualElement>
+                <ui:Label name="slots-name-label" class="mp-field-label"/>
+                <ui:TextField name="slots-name"/>
+                <ui:Label name="slots-status" class="mp-status"/>
+                <ui:VisualElement name="slots-confirm" class="slots-confirm" style="display: none;">
+                    <ui:Label name="slots-confirm-copy" class="exit-copy"/>
+                    <ui:VisualElement class="mp-actions">
+                        <ui:Button name="slots-confirm-cancel" class="menu-button xp-button"/>
+                        <ui:Button name="slots-confirm-ok" class="dialog-confirm-button xp-button"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="slots-actions" class="mp-actions">
+                    <ui:Button name="slots-back" class="menu-button xp-button"/>
+                    <ui:Button name="slots-new" class="menu-button xp-button"/>
+                    <ui:Button name="slots-play" class="menu-button xp-button"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="settings-dialog" class="exit-overlay" style="display: none;">
+            <ui:VisualElement name="settings-window" class="settings-window">
+                <ui:VisualElement name="settings-tabs" class="settings-tabs"/>
+                <ui:VisualElement name="settings-page" class="settings-page"/>
+                <ui:VisualElement class="settings-actions">
+                    <ui:Button name="settings-apply" class="menu-button xp-button"/>
+                    <ui:Button name="settings-close" class="menu-button xp-button"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
