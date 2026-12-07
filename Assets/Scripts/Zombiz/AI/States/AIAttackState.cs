@@ -4,6 +4,8 @@ namespace Zombiez.AI
 {
     internal sealed class AIAttackState : IAIState
     {
+        private const float HitImpulse = 40f;
+
         private float _elapsed;
         private bool _hitApplied;
 
@@ -69,7 +71,8 @@ namespace Zombiez.AI
                 return;
 
             if (ai.Target.TryGetComponent(out PlayerHealth health))
-                health.TakeDamage(ai.AttackDamage);
+                health.TakeDamage(new DamageInfo(
+                    ai.AttackDamage, ai.Target.position + Vector3.up * 1.3f, toTarget, HitImpulse));
         }
     }
 }

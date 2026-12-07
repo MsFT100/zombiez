@@ -2,81 +2,77 @@ using UnityEngine;
 
 namespace Zombiez.Player
 {
-    /// <summary>Switches the player to its ragdoll on death and back on reset.</summary>
-    [RequireComponent(typeof(PlayerHealth), typeof(Animator), typeof(CharacterController))]
+    /// <summary>Flinches the player on hits, ragdolls on death and recovers on reset.</summary>
+    [RequireComponent(typeof(PlayerHealth), typeof(CharacterController), typeof(RagdollMuscles))]
     public class PlayerRagdoll : MonoBehaviour
     {
         private PlayerHealth _health;
-        private Animator _animator;
+        private RagdollMuscles _muscles;
         private CharacterController _controller;
         private ThirdPersonController _movement;
         private PlayerTraversal _traversal;
-        private Rigidbody[] _bodies;
+        private DamageInfo _lastHit;
+
+        // Attach to any player that was not given the component by hand.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void AttachToPlayers()
+        {
+            foreach (PlayerHealth health in FindObjectsByType<PlayerHealth>(FindObjectsSortMode.None))
+                if (!health.TryGetComponent(out PlayerRagdoll _))
+                    health.gameObject.AddComponent<PlayerRagdoll>();
+        }
 
         private void Awake()
         {
             _health = GetComponent<PlayerHealth>();
-            _animator = GetComponent<Animator>();
             _controller = GetComponent<CharacterController>();
             _movement = GetComponent<ThirdPersonController>();
             _traversal = GetComponent<PlayerTraversal>();
-            _bodies = GetComponentsInChildren<Rigidbody>(true);
 
-            if (_bodies.Length == 0)
-                Debug.LogWarning("No ragdoll rigidbodies found under the player.", this);
+            // Players set up before RagdollMuscles existed do not have it yet.
+            if (!TryGetComponent(out _muscles))
+                _muscles = gameObject.AddComponent<RagdollMuscles>();
 
-            SetRagdoll(false);
+            _health.Damaged += OnDamaged;
             _health.Died += OnDied;
             _health.Revived += OnRevived;
         }
 
         private void OnDestroy()
         {
+            _health.Damaged -= OnDamaged;
             _health.Died -= OnDied;
             _health.Revived -= OnRevived;
+        }
+
+        private void OnDamaged(DamageInfo damage)
+        {
+            _lastHit = damage;
+            if (!_health.IsDead)
+                _muscles.Flinch(damage, _health.CurrentHealth / _health.MaxHealth);
         }
 
         private void OnDied()
         {
             Vector3 velocity = _controller.velocity;
-
-            // Traversal goes first: disabling it turns the CharacterController back on.
-            if (_traversal != null)
-                _traversal.enabled = false;
-            if (_movement != null)
-                _movement.enabled = false;
-            _controller.enabled = false;
-            _animator.enabled = false;
-
-            SetRagdoll(true);
-
-            // Carry the player's momentum into the fall.
-            foreach (Rigidbody body in _bodies)
-                body.linearVelocity = velocity;
+            SetControl(false);
+            _muscles.Activate(velocity, _lastHit);
         }
 
         private void OnRevived()
         {
-            SetRagdoll(false);
-
-            _animator.enabled = true;
-            _animator.Rebind();
-            _controller.enabled = true;
-            if (_movement != null)
-                _movement.enabled = true;
-            if (_traversal != null)
-                _traversal.enabled = true;
+            _muscles.Deactivate();
+            SetControl(true);
         }
 
-        // While alive the bones follow the animation and their colliders stay out of the way.
-        private void SetRagdoll(bool active)
+        private void SetControl(bool active)
         {
-            foreach (Rigidbody body in _bodies)
-            {
-                body.isKinematic = !active;
-                if (body.TryGetComponent(out Collider bone))
-                    bone.enabled = active;
-            }
+            // Traversal goes first: disabling it turns the CharacterController back on.
+            if (_traversal != null)
+                _traversal.enabled = active;
+            if (_movement != null)
+                _movement.enabled = active;
+            _controller.enabled = active;
         }
     }
 }

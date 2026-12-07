@@ -91,6 +91,9 @@ namespace Zombiez.AI
             Senses = GetComponent<AISenses>();
             Health = GetComponent<AIHealth>();
 
+            if (!TryGetComponent(out ZombieRagdoll _))
+                gameObject.AddComponent<ZombieRagdoll>();
+
             _states = new Dictionary<AIStateId, IAIState>
             {
                 { AIStateId.Idle, new AIIdleState() },

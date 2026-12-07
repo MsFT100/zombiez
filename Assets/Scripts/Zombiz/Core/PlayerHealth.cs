@@ -1,28 +1,34 @@
+using System;
 using UnityEngine;
 
 namespace Zombiez
 {
     /// <summary>Minimal player health so AI attacks have something to hit.</summary>
-    public class PlayerHealth : MonoBehaviour
+    public class PlayerHealth : MonoBehaviour, IHealth
     {
         [Min(1f)] public float MaxHealth = 100f;
         [Min(1f)] public float DebugDamageAmount = 10f;
 
         public float CurrentHealth { get; private set; }
         public bool IsDead => CurrentHealth <= 0f;
+        float IHealth.MaxHealth => MaxHealth;
 
-        public event System.Action Died;
-        public event System.Action Revived;
+        public event Action<DamageInfo> Damaged;
+        public event Action Died;
+        public event Action Revived;
 
         private void Awake() => CurrentHealth = MaxHealth;
 
-        public void TakeDamage(float amount)
+        public void TakeDamage(float amount) => TakeDamage(new DamageInfo(amount));
+
+        public void TakeDamage(DamageInfo damage)
         {
-            if (amount <= 0f || IsDead)
+            if (damage.Amount <= 0f || IsDead)
                 return;
 
-            CurrentHealth = Mathf.Max(0f, CurrentHealth - amount);
-            Debug.Log($"{name} took {amount} damage, {CurrentHealth} health left", this);
+            CurrentHealth = Mathf.Max(0f, CurrentHealth - damage.Amount);
+            Debug.Log($"{name} took {damage.Amount} damage, {CurrentHealth} health left", this);
+            Damaged?.Invoke(damage);
 
             if (IsDead)
                 Died?.Invoke();
@@ -30,9 +36,6 @@ namespace Zombiez
 
         [ContextMenu("Test / Apply Debug Damage")]
         private void ContextApplyDebugDamage() => TakeDamage(DebugDamageAmount);
-
-        [ContextMenu("Test / Kill Player")]
-        private void ContextKillPlayer() => Kill();
 
         [ContextMenu("Test / Reset Health")]
         public void ResetHealth()
@@ -44,14 +47,7 @@ namespace Zombiez
                 Revived?.Invoke();
         }
 
-        public void Kill()
-        {
-            if (IsDead)
-                return;
-
-            CurrentHealth = 0f;
-            Debug.Log($"{name} was killed", this);
-            Died?.Invoke();
-        }
+        [ContextMenu("Test / Kill Player")]
+        public void Kill() => TakeDamage(CurrentHealth);
     }
 }
