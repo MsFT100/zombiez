@@ -11,6 +11,9 @@ namespace Zombiez
         public float CurrentHealth { get; private set; }
         public bool IsDead => CurrentHealth <= 0f;
 
+        public event System.Action Died;
+        public event System.Action Revived;
+
         private void Awake() => CurrentHealth = MaxHealth;
 
         public void TakeDamage(float amount)
@@ -20,6 +23,9 @@ namespace Zombiez
 
             CurrentHealth = Mathf.Max(0f, CurrentHealth - amount);
             Debug.Log($"{name} took {amount} damage, {CurrentHealth} health left", this);
+
+            if (IsDead)
+                Died?.Invoke();
         }
 
         [ContextMenu("Test / Apply Debug Damage")]
@@ -29,6 +35,15 @@ namespace Zombiez
         private void ContextKillPlayer() => Kill();
 
         [ContextMenu("Test / Reset Health")]
+        public void ResetHealth()
+        {
+            bool wasDead = IsDead;
+            CurrentHealth = MaxHealth;
+
+            if (wasDead)
+                Revived?.Invoke();
+        }
+
         public void Kill()
         {
             if (IsDead)
@@ -36,6 +51,7 @@ namespace Zombiez
 
             CurrentHealth = 0f;
             Debug.Log($"{name} was killed", this);
+            Died?.Invoke();
         }
     }
 }
