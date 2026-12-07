@@ -1037,8 +1037,8 @@ GameObject:
   - component: {fileID: 5885216827943657505}
   - component: {fileID: 135756642000475821}
   - component: {fileID: 4416926081852918493}
-  - component: {fileID: 4021287322880560582}
   - component: {fileID: 245351189734198906}
+  - component: {fileID: 2102326321112413672}
   m_Layer: 8
   m_Name: PlayerArmature
   m_TagString: Player
@@ -1074,7 +1074,7 @@ Animator:
   m_GameObject: {fileID: 4416926081852918481}
   m_Enabled: 1
   m_Avatar: {fileID: 9000000, guid: 36078ab0369161e49a29d349ae3e0739, type: 3}
-  m_Controller: {fileID: 9100000, guid: 40db3173a05ae3242b1c182a09b0a183, type: 2}
+  m_Controller: {fileID: 9100000, guid: e2cf68ff4b1ffda45a77f7307dd789b9, type: 2}
   m_CullingMode: 1
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
@@ -1123,11 +1123,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26e54e5a728a9234ab24fcf1460ed8a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  MovingTurnSpeed: 360
+  StationaryTurnSpeed: 180
+  MoveSpeedMultiplier: 1
+  AnimSpeedMultiplier: 1
+  RunCycleLegOffset: 0.2
+  AlwaysStrafe: 0
   MoveSpeed: 2
   SprintSpeed: 5.335
+  CrouchSpeed: 0.85
   RotationSmoothTime: 0.2
-  SpeedChangeRate: 4
-  StopRate: 6
+  JumpHeight: 1.2
+  Gravity: -15
+  JumpTimeout: 0.3
+  Grounded: 1
+  GroundedOffset: -0.14
+  GroundedRadius: 0.28
+  GroundLayers:
+    serializedVersion: 2
+    m_Bits: 1
   LandingAudioClip: {fileID: 8300000, guid: ff697d3070687ce4583faa0561a145a2, type: 3}
   FootstepAudioClips:
   - {fileID: 8300000, guid: 72f526a6a9890f643a88e85a61c86c8a, type: 3}
@@ -1141,16 +1155,6 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 274649b0e221539409070ebf6c18918b, type: 3}
   - {fileID: 8300000, guid: a3194b8bbc96ef84fab1f98f4b7dae3e, type: 3}
   FootstepAudioVolume: 0.3
-  JumpHeight: 1.2
-  Gravity: -15
-  JumpTimeout: 0.3
-  FallTimeout: 0.15
-  Grounded: 1
-  GroundedOffset: -0.14
-  GroundedRadius: 0.28
-  GroundLayers:
-    serializedVersion: 2
-    m_Bits: 1
   CinemachineCameraTarget: {fileID: 8338988566280778634}
   TopClamp: 70
   BottomClamp: -30
@@ -1191,7 +1195,7 @@ MonoBehaviour:
   sprint: 0
   analogMovement: 0
   lookFromTouch: 0
-  invertY: 0
+  invertY: 1
   cursorLocked: 1
   cursorInputForLook: 1
 --- !u!114 &4416926081852918493
@@ -1288,28 +1292,10 @@ MonoBehaviour:
     m_ActionId: e4ce1614-c754-48c1-9103-33130441661f
     m_ActionName: UI/New action
   m_NeverAutoSwitchControlSchemes: 0
-  m_DefaultControlScheme: 
-  m_DefaultActionMap: Player
+  m_DefaultControlScheme: Keyboard&Mouse
+  m_DefaultActionMap: df70fa95-8a34-4494-b137-73ab6b9c7d37
   m_SplitScreenIndex: -1
   m_Camera: {fileID: 0}
---- !u!114 &4021287322880560582
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4416926081852918481}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cfee62ecafd89d849af6ea2f7be65a3a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Zombiez.Core::Zombiez.FootIK
-  EnableFootIK: 1
-  GroundMask:
-    serializedVersion: 2
-    m_Bits: 1
-  ProbeDistance: 0.5
-  Smoothing: 12
 --- !u!114 &245351189734198906
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1324,14 +1310,29 @@ MonoBehaviour:
   m_EditorClassIdentifier: Zombiez.Player::Zombiez.Player.PlayerTraversal
   EnableCrouch: 1
   EnableVaulting: 1
-  EnableTurns: 1
-  EnableStartStop: 1
-  CrouchSpeed: 0.85
   CrouchHeight: 1.2
   ProbeDistance: 1
   RunningProbeDistance: 1.6
   MaxVaultDepth: 0.7
   CrossFade: 0.12
+--- !u!114 &2102326321112413672
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4416926081852918481}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfee62ecafd89d849af6ea2f7be65a3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Zombiez.AI::Zombiez.AI.AIFootIK
+  EnableFootIK: 1
+  GroundMask:
+    serializedVersion: 2
+    m_Bits: 1
+  ProbeDistance: 0.5
+  Smoothing: 12
 --- !u!1 &4523139366846529165
 GameObject:
   m_ObjectHideFlags: 0

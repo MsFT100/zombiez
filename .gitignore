@@ -22,3 +22,9 @@
 *.blend1.meta
 
 *.log
+
+# Imported sample packages (kept local)
+/Assets/Standard Assets/
+/Assets/Standard Assets.meta
+/Assets/SampleScenes/
+/Assets/SampleScenes.meta

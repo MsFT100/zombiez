@@ -6,18 +6,14 @@ using Zombiez.Player;
 
 namespace Zombiez.EditorTools
 {
-    /// <summary>Builds the 8-way blend trees, groups the player's animator states and adds PlayerTraversal.</summary>
+    /// <summary>Adds strafing and traversal to the classic third person animator and puts it on the player prefabs.</summary>
     public static class PlayerTraversalSetup
     {
         private const string Folder = "Assets/Art/ThirdPersonController/Character/Animations/";
-        private const string ControllerPath = Folder + "StarterAssetsThirdPerson.controller";
+        private const string ControllerPath =
+            "Assets/Art/ThirdPersonController/Character/Standard/ThirdPersonAnimatorController.controller";
 
-        private static readonly (string Group, string[] States)[] Groups =
-        {
-            ("Crouch", new[] { "Stand_To_Crouch", "Crouch_To_Stand", "Crouch_Turn_Left_90", "Crouch_Turn_Right_90" }),
-            ("Turns", new[] { "Turn_Left_90", "Turn_Right_90", "Turn_Left_180", "Turn_Right_180" }),
-            ("Traversal", new[] { "Step_Up_Low", "Vault_Over", "Climb_Up", "Running_Vault" }),
-        };
+        private static readonly string[] TraversalClips = { "Step_Up_Low", "Vault_Over", "Climb_Up", "Running_Vault" };
 
         // Direction suffix and its unit vector (x = right, y = forward).
         private static readonly (string Name, Vector2 Direction)[] Directions =
@@ -27,8 +23,6 @@ namespace Zombiez.EditorTools
             ("B", new Vector2(0f, -1f)), ("BL", new Vector2(-0.707f, -0.707f)),
             ("L", new Vector2(-1f, 0f)), ("FL", new Vector2(-0.707f, 0.707f)),
         };
-
-        private static readonly string[] JumpStates = { "JumpStart", "InAir", "JumpLand" };
 
         private static readonly string[] PrefabPaths =
         {
@@ -42,101 +36,96 @@ namespace Zombiez.EditorTools
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
             AnimatorStateMachine root = controller.layers[0].stateMachine;
 
-            AnimatorState standing = root.states.Select(c => c.state)
-                .First(state => state.name == "Idle Walk Run Blend");
+            AnimatorState grounded = Find(root, "Grounded");
+            AnimatorState crouching = Find(root, "Crouching");
+            AnimatorState airborne = Find(root, "Airborne");
 
-            RemoveGenerated(root);
-            AddParameter(controller, "MoveX");
-            AddParameter(controller, "MoveY");
+            RemoveGenerated(controller, root);
 
-            // Standing 8-way: idle in the middle, a walk ring and a run ring.
-            Motion oldStanding = standing.motion;
-            BlendTree tree = NewTree(controller, "Standing 8-Way");
-            tree.AddChild(Load(Folder + "Stand--Idle.anim.fbx"), Vector2.zero);
-            AddRing(tree, "Strafe_Walk_", Load(Folder + "Locomotion--Walk_N.anim.fbx"), 2f);
-            AddRing(tree, "Strafe_Run_", Load(Folder + "Locomotion--Run_N.anim.fbx"), 5.335f);
-            standing.motion = tree;
-            standing.iKOnFeet = true;
-            if (oldStanding is BlendTree old)
-                Object.DestroyImmediate(old, true);
+            AddParameter(controller, "MoveX", AnimatorControllerParameterType.Float);
+            AddParameter(controller, "MoveY", AnimatorControllerParameterType.Float);
+            AddParameter(controller, "Strafe", AnimatorControllerParameterType.Bool);
 
-            foreach ((string group, string[] states) in Groups)
-            {
-                AnimatorStateMachine machine = root.AddStateMachine(group);
+            AnimatorState strafe = root.AddState("Strafe");
+            BlendTree standingTree = NewTree(controller, "Standing 8-Way");
+            standingTree.AddChild(Load(Folder + "Stand--Idle.anim.fbx"), Vector2.zero);
+            AddRing(standingTree, "Strafe_Walk_", Load(Folder + "Locomotion--Walk_N.anim.fbx"), 2f);
+            AddRing(standingTree, "Strafe_Run_", Load(Folder + "Locomotion--Run_N.anim.fbx"), 5.335f);
+            strafe.motion = standingTree;
 
-                if (group == "Crouch")
-                {
-                    AnimatorState crouch = machine.AddState("Crouch Locomotion");
-                    BlendTree crouchTree = NewTree(controller, "Crouch 8-Way");
-                    crouchTree.AddChild(Custom("Crouch_Idle"), Vector2.zero);
-                    // 0.85 matches PlayerTraversal.CrouchSpeed.
-                    AddRing(crouchTree, "Strafe_Crouch_", Custom("Crouch_Walk"), 0.85f);
-                    crouch.motion = crouchTree;
-                    crouch.iKOnFeet = true;
-                }
+            AnimatorState strafeCrouch = root.AddState("Strafe Crouch");
+            BlendTree crouchTree = NewTree(controller, "Crouch 8-Way");
+            crouchTree.AddChild(Custom("Crouch_Idle"), Vector2.zero);
+            // 0.85 matches ThirdPersonController.CrouchSpeed.
+            AddRing(crouchTree, "Strafe_Crouch_", Custom("Crouch_Walk"), 0.85f);
+            strafeCrouch.motion = crouchTree;
 
-                foreach (string name in states)
-                    machine.AddState(name).motion = Custom(name);
-            }
+            strafe.iKOnFeet = true;
+            strafeCrouch.iKOnFeet = true;
 
-            MoveJumpStates(root);
-            root.defaultState = standing;
-            RemoveUnusedTrees(root);
+            Link(grounded, strafe, "Strafe", true);
+            Link(strafe, grounded, "Strafe", false);
+            Link(crouching, strafeCrouch, "Strafe", true);
+            Link(strafeCrouch, crouching, "Strafe", false);
+            Link(strafe, strafeCrouch, "Crouch", true);
+            Link(strafeCrouch, strafe, "Crouch", false);
+            Link(strafe, airborne, "OnGround", false);
+
+            AnimatorStateMachine traversal = root.AddStateMachine("Traversal");
+            foreach (string name in TraversalClips)
+                traversal.AddState(name).motion = Custom(name);
+
+            // IK Pass lets FootIK work. The layers property returns a copy.
+            AnimatorControllerLayer[] layers = controller.layers;
+            layers[0].iKPass = true;
+            controller.layers = layers;
             EditorUtility.SetDirty(controller);
 
             foreach (string path in PrefabPaths)
-                AddToPrefab(path);
+                AddToPrefab(path, controller);
 
             AssetDatabase.SaveAssets();
-            Debug.Log("Player animator organised and traversal connected.");
+            Debug.Log("Player now uses the classic third person animator.");
         }
 
-        /// <summary>Removes what earlier runs added, so the command can be run again.</summary>
-        private static void RemoveGenerated(AnimatorStateMachine root)
-        {
-            // States from the first version sat loose in the base layer.
-            var loose = Groups.SelectMany(g => g.States)
-                .Concat(new[] { "Crouch Locomotion", "Walk_Start", "Walk_Stop", "Run_Stop" })
-                .ToArray();
+        private static AnimatorState Find(AnimatorStateMachine machine, string name) =>
+            machine.states.Select(c => c.state).First(state => state.name == name);
 
+        private static void Link(AnimatorState from, AnimatorState to, string parameter, bool value)
+        {
+            AnimatorStateTransition transition = from.AddTransition(to);
+            transition.AddCondition(value ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, 0f, parameter);
+            transition.hasExitTime = false;
+            transition.duration = 0.15f;
+        }
+
+        /// <summary>Removes what an earlier run added, leaving the original states alone.</summary>
+        private static void RemoveGenerated(AnimatorController controller, AnimatorStateMachine root)
+        {
             foreach (ChildAnimatorState child in root.states)
             {
-                if (loose.Contains(child.state.name))
+                if (child.state.name.StartsWith("Strafe"))
                     root.RemoveState(child.state);
             }
 
             foreach (ChildAnimatorStateMachine child in root.stateMachines)
             {
-                if (child.stateMachine.name == "Jump")
-                {
-                    // Bring the jump states home before removing their folder.
-                    root.states = root.states.Concat(child.stateMachine.states).ToArray();
-                    child.stateMachine.states = new ChildAnimatorState[0];
-                }
-                else if (!Groups.Any(g => g.Group == child.stateMachine.name))
-                {
-                    continue;
-                }
+                if (child.stateMachine.name == "Traversal")
+                    root.RemoveStateMachine(child.stateMachine);
+            }
 
-                root.RemoveStateMachine(child.stateMachine);
+            foreach (BlendTree tree in AssetDatabase.LoadAllAssetsAtPath(ControllerPath).OfType<BlendTree>())
+            {
+                if (tree.name == "Standing 8-Way" || tree.name == "Crouch 8-Way")
+                    Object.DestroyImmediate(tree, true);
             }
         }
 
-        // Moving the entries (rather than recreating the states) keeps their transitions.
-        private static void MoveJumpStates(AnimatorStateMachine root)
-        {
-            ChildAnimatorState[] jumps = root.states.Where(c => JumpStates.Contains(c.state.name)).ToArray();
-            AnimatorStateMachine jump = root.AddStateMachine("Jump");
-            root.states = root.states.Where(c => !JumpStates.Contains(c.state.name)).ToArray();
-            jump.states = jumps;
-            EditorUtility.SetDirty(root);
-            EditorUtility.SetDirty(jump);
-        }
-
-        private static void AddParameter(AnimatorController controller, string name)
+        private static void AddParameter(
+            AnimatorController controller, string name, AnimatorControllerParameterType type)
         {
             if (controller.parameters.All(p => p.name != name))
-                controller.AddParameter(name, AnimatorControllerParameterType.Float);
+                controller.AddParameter(name, type);
         }
 
         private static BlendTree NewTree(AnimatorController controller, string name)
@@ -159,19 +148,6 @@ namespace Zombiez.EditorTools
                 tree.AddChild(name == "F" ? forward : Custom(prefix + name), direction * speed);
         }
 
-        private static void RemoveUnusedTrees(AnimatorStateMachine root)
-        {
-            var used = root.states.Concat(root.stateMachines.SelectMany(m => m.stateMachine.states))
-                .Select(c => c.state.motion)
-                .ToArray();
-
-            foreach (BlendTree tree in AssetDatabase.LoadAllAssetsAtPath(ControllerPath).OfType<BlendTree>())
-            {
-                if (!used.Contains(tree))
-                    Object.DestroyImmediate(tree, true);
-            }
-        }
-
         private static AnimationClip Custom(string name) => Load($"{Folder}Custom/{name}.fbx");
 
         private static AnimationClip Load(string path) =>
@@ -179,7 +155,7 @@ namespace Zombiez.EditorTools
                 .OfType<AnimationClip>()
                 .First(c => !c.name.StartsWith("__preview__"));
 
-        private static void AddToPrefab(string path)
+        private static void AddToPrefab(string path, RuntimeAnimatorController controller)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             try
@@ -190,6 +166,11 @@ namespace Zombiez.EditorTools
 
                 if (!player.TryGetComponent(out PlayerTraversal _))
                     player.gameObject.AddComponent<PlayerTraversal>();
+
+                if (!player.TryGetComponent(out FootIK _))
+                    player.gameObject.AddComponent<FootIK>();
+
+                player.GetComponent<Animator>().runtimeAnimatorController = controller;
 
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }

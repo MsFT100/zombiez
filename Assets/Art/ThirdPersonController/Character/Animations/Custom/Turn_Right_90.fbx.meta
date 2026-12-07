@@ -907,12 +907,12 @@ ModelImporter:
       position: {x: 0.10031586, y: -6.4230604, z: -1.6843898}
       rotation: {x: 0.7070655, y: -0.007632173, z: -0.0076321587, w: 0.70706564}
       scale: {x: 0.99999994, y: 0.99999994, z: 0.9999999}
-    armTwist: 0.5
-    foreArmTwist: 0.5
-    upperLegTwist: 0.5
-    legTwist: 0.5
-    armStretch: 0.05
-    legStretch: 0.05
+    armTwist: 1
+    foreArmTwist: 0
+    upperLegTwist: 1
+    legTwist: 0
+    armStretch: 0
+    legStretch: 0
     feetSpacing: 0
     globalScale: 1
     rootMotionBoneName: 

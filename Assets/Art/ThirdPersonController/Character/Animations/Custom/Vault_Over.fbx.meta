@@ -19,41 +19,46 @@ ModelImporter:
     animationImportErrors: 
     animationImportWarnings: "\nClip 'Scene' has import animation warnings that might
       lower retargeting quality:\nNote: Activate translation DOF on avatar to improve
-      retargeting quality.\n\t'Neck' has translation animation that will be discarded.\n\t'Head'
-      has translation animation that will be discarded.\n\t'Right_Eye' has translation
-      animation that will be discarded.\n\t'Jaw' has translation animation that will
-      be discarded.\n\t'Left_Shoulder' has translation animation that will be discarded.\n\t'Left_UpperArm'
-      has translation animation that will be discarded.\n\t'Left_Hand' has translation
-      animation that will be discarded.\n\t'Left_PinkyProximal' has translation animation
-      that will be discarded.\n\t'Left_PinkyIntermediate' has translation animation
-      that will be discarded.\n\t'Left_RingProximal' has translation animation that
-      will be discarded.\n\t'Left_RingDistal' has translation animation that will
-      be discarded.\n\t'Left_MiddleProximal' has translation animation that will
-      be discarded.\n\t'Left_MiddleIntermediate' has translation animation that will
-      be discarded.\n\t'Left_MiddleDistal' has translation animation that will be
-      discarded.\n\t'Left_IndexProximal' has translation animation that will be discarded.\n\t'Left_IndexIntermediate'
-      has translation animation that will be discarded.\n\t'Left_ThumbProximal' has
-      translation animation that will be discarded.\n\t'Left_ThumbIntermediate' has
-      translation animation that will be discarded.\n\t'Left_ThumbDistal' has translation
-      animation that will be discarded.\n\t'Right_Shoulder' has translation animation
-      that will be discarded.\n\t'Right_UpperArm' has translation animation that
-      will be discarded.\n\t'Right_LowerArm' has translation animation that will
-      be discarded.\n\t'Right_Hand' has translation animation that will be discarded.\n\t'Right_PinkyIntermediate'
+      retargeting quality.\n\t'Spine' has translation animation that will be discarded.\n\t'Neck'
+      has translation animation that will be discarded.\n\t'Head' has translation
+      animation that will be discarded.\n\t'Right_Eye' has translation animation
+      that will be discarded.\n\t'Left_Eye' has translation animation that will be
+      discarded.\n\t'Jaw' has translation animation that will be discarded.\n\t'Left_Shoulder'
+      has translation animation that will be discarded.\n\t'Left_UpperArm' has translation
+      animation that will be discarded.\n\t'Left_LowerArm' has translation animation
+      that will be discarded.\n\t'Left_Hand' has translation animation that will
+      be discarded.\n\t'Left_PinkyProximal' has translation animation that will be
+      discarded.\n\t'Left_PinkyIntermediate' has translation animation that will
+      be discarded.\n\t'Left_PinkyDistal' has translation animation that will be
+      discarded.\n\t'Left_RingIntermediate' has translation animation that will be
+      discarded.\n\t'Left_RingDistal' has translation animation that will be discarded.\n\t'Left_MiddleProximal'
+      has translation animation that will be discarded.\n\t'Left_MiddleIntermediate'
+      has translation animation that will be discarded.\n\t'Left_MiddleDistal' has
+      translation animation that will be discarded.\n\t'Left_IndexProximal' has translation
+      animation that will be discarded.\n\t'Left_IndexDistal' has translation animation
+      that will be discarded.\n\t'Right_Shoulder' has translation animation that
+      will be discarded.\n\t'Right_UpperArm' has translation animation that will
+      be discarded.\n\t'Right_LowerArm' has translation animation that will be discarded.\n\t'Right_Hand'
+      has translation animation that will be discarded.\n\t'Right_PinkyProximal'
+      has translation animation that will be discarded.\n\t'Right_PinkyIntermediate'
       has translation animation that will be discarded.\n\t'Right_PinkyDistal' has
-      translation animation that will be discarded.\n\t'Right_RingIntermediate' has
-      translation animation that will be discarded.\n\t'Right_RingDistal' has translation
-      animation that will be discarded.\n\t'Right_MiddleProximal' has translation
-      animation that will be discarded.\n\t'Right_MiddleIntermediate' has translation
-      animation that will be discarded.\n\t'Right_MiddleDistal' has translation animation
-      that will be discarded.\n\t'Right_IndexIntermediate' has translation animation
-      that will be discarded.\n\t'Right_IndexDistal' has translation animation that
-      will be discarded.\n\t'Right_ThumbProximal' has translation animation that
-      will be discarded.\n\t'Right_ThumbIntermediate' has translation animation that
-      will be discarded.\n\t'Right_ThumbDistal' has translation animation that will
-      be discarded.\n\t'Left_LowerLeg' has translation animation that will be discarded.\n\t'Left_Foot'
+      translation animation that will be discarded.\n\t'Right_RingProximal' has translation
+      animation that will be discarded.\n\t'Right_RingIntermediate' has translation
+      animation that will be discarded.\n\t'Right_RingDistal' has translation animation
+      that will be discarded.\n\t'Right_MiddleProximal' has translation animation
+      that will be discarded.\n\t'Right_MiddleIntermediate' has translation animation
+      that will be discarded.\n\t'Right_MiddleDistal' has translation animation that
+      will be discarded.\n\t'Right_IndexProximal' has translation animation that
+      will be discarded.\n\t'Right_IndexIntermediate' has translation animation that
+      will be discarded.\n\t'Right_IndexDistal' has translation animation that will
+      be discarded.\n\t'Right_ThumbProximal' has translation animation that will
+      be discarded.\n\t'Right_ThumbIntermediate' has translation animation that will
+      be discarded.\n\t'Right_ThumbDistal' has translation animation that will be
+      discarded.\n\t'Left_UpperLeg' has translation animation that will be discarded.\n\t'Left_Foot'
       has translation animation that will be discarded.\n\t'Right_LowerLeg' has translation
       animation that will be discarded.\n\t'Right_Foot' has translation animation
-      that will be discarded.\n"
+      that will be discarded.\n\t'Right_Toes' has translation animation that will
+      be discarded.\n"
     animationRetargetingWarnings: 
     animationDoRetargetingWarnings: 0
     importAnimatedCustomProperties: 0
@@ -71,7 +76,7 @@ ModelImporter:
       takeName: Scene
       internalID: -623603649343465320
       firstFrame: 1
-      lastFrame: 45
+      lastFrame: 46
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -939,12 +944,12 @@ ModelImporter:
       position: {x: 0.10031586, y: -6.4230604, z: -1.6843898}
       rotation: {x: 0.7070655, y: -0.007632173, z: -0.0076321587, w: 0.70706564}
       scale: {x: 0.99999994, y: 0.99999994, z: 0.9999999}
-    armTwist: 0.5
-    foreArmTwist: 0.5
-    upperLegTwist: 0.5
-    legTwist: 0.5
-    armStretch: 0.05
-    legStretch: 0.05
+    armTwist: 1
+    foreArmTwist: 0
+    upperLegTwist: 1
+    legTwist: 0
+    armStretch: 0
+    legStretch: 0
     feetSpacing: 0
     globalScale: 1
     rootMotionBoneName: 

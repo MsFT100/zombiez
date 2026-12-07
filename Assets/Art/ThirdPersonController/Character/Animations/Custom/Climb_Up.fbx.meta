@@ -60,10 +60,9 @@ ModelImporter:
       be discarded.\n\t'Right_ThumbIntermediate' has translation animation that will
       be discarded.\n\t'Right_ThumbDistal' has translation animation that will be
       discarded.\n\t'Left_LowerLeg' has translation animation that will be discarded.\n\t'Left_Foot'
-      has translation animation that will be discarded.\n\t'Left_Toes' has translation
-      animation that will be discarded.\n\t'Right_LowerLeg' has translation animation
-      that will be discarded.\n\t'Right_Foot' has translation animation that will
-      be discarded.\n\t'Right_Toes' has translation animation that will be discarded.\n"
+      has translation animation that will be discarded.\n\t'Right_LowerLeg' has translation
+      animation that will be discarded.\n\t'Right_Foot' has translation animation
+      that will be discarded.\n"
     animationRetargetingWarnings: 
     animationDoRetargetingWarnings: 0
     importAnimatedCustomProperties: 0

@@ -3,417 +3,375 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 
-/* Note: animations are called via the controller for both the character and capsule using animator null checks
- */
-
 namespace Zombiez.Player
 {
-    [RequireComponent(typeof(CharacterController))]
+    /// <summary>
+    /// Third person movement based on the classic Standard Assets ThirdPersonCharacter:
+    /// the animator gets Forward and Turn amounts and its root motion moves the character.
+    /// While aiming it strafes instead, moved by script.
+    /// </summary>
+    [RequireComponent(typeof(CharacterController), typeof(Animator))]
 #if ENABLE_INPUT_SYSTEM
     [RequireComponent(typeof(PlayerInput))]
 #endif
     public class ThirdPersonController : MonoBehaviour, Zombiez.IFootIKGate
     {
-        [Header("Player")]
-        [Tooltip("Move speed of the character in m/s")]
+        [Header("Root motion movement")]
+        [Tooltip("Extra turn rate in degrees per second while moving.")]
+        public float MovingTurnSpeed = 360f;
+        [Tooltip("Extra turn rate in degrees per second while standing.")]
+        public float StationaryTurnSpeed = 180f;
+        [Tooltip("Scales the distance covered by the animations.")]
+        public float MoveSpeedMultiplier = 1f;
+        [Tooltip("Scales animation playback, and with it movement speed.")]
+        public float AnimSpeedMultiplier = 1f;
+        [Tooltip("Adjusts which leg leads in the jump animation.")]
+        public float RunCycleLegOffset = 0.2f;
+
+        [Header("Slopes and stairs")]
+        public bool SlowOnSlopes = true;
+        [Tooltip("Speed multiplier going up a steep slope or stairs.")]
+        [Range(0.2f, 1f)] public float UphillSpeed = 0.65f;
+        [Tooltip("Speed multiplier going down.")]
+        [Range(0.2f, 1f)] public float DownhillSpeed = 0.85f;
+        [Tooltip("The most a sprint reaches going up: 0.5 is a walk, 1 is a full run.")]
+        [Range(0.5f, 1f)] public float UphillMaxRun = 0.65f;
+        [Tooltip("Angle in degrees at which the full slowdown applies.")]
+        public float SteepAngle = 30f;
+
+        [Header("Aiming (strafe)")]
+        [Tooltip("Strafe all the time. Off: only while aiming (right mouse button or left trigger).")]
+        public bool AlwaysStrafe = false;
         public float MoveSpeed = 2.0f;
-
-        [Tooltip("Sprint speed of the character in m/s")]
         public float SprintSpeed = 5.335f;
+        public float CrouchSpeed = 0.85f;
+        [Range(0.0f, 0.3f)] public float RotationSmoothTime = 0.12f;
 
-        [Tooltip("How fast the character turns to face movement direction")]
-        [Range(0.0f, 0.3f)]
-        public float RotationSmoothTime = 0.2f;
+        [Header("Jump")]
+        public float JumpHeight = 1.2f;
+        public float Gravity = -15.0f;
+        public float JumpTimeout = 0.3f;
 
-        [Tooltip("How quickly the character gets up to speed. Lower is heavier.")]
-        public float SpeedChangeRate = 4.0f;
+        [Header("Grounded")]
+        public bool Grounded = true;
+        public float GroundedOffset = -0.14f;
+        public float GroundedRadius = 0.28f;
+        public LayerMask GroundLayers;
 
-        [Tooltip("How quickly the character comes to a stop. Lower slides further.")]
-        public float StopRate = 6.0f;
-
-        [Tooltip("On: face where the camera looks and move in eight directions. Off: face the way you move.")]
-        public bool Strafe = true;
-
+        [Header("Audio")]
         public AudioClip LandingAudioClip;
         public AudioClip[] FootstepAudioClips;
         [Range(0, 1)] public float FootstepAudioVolume = 0.5f;
 
-        [Space(10)]
-        [Tooltip("The height the player can jump")]
-        public float JumpHeight = 1.2f;
-
-        [Tooltip("The character uses its own gravity value. The engine default is -9.81f")]
-        public float Gravity = -15.0f;
-
-        [Space(10)]
-        [Tooltip("Time required to pass before being able to jump again. Set to 0f to instantly jump again")]
-        public float JumpTimeout = 0.50f;
-
-        [Tooltip("Time required to pass before entering the fall state. Useful for walking down stairs")]
-        public float FallTimeout = 0.15f;
-
-        [Header("Player Grounded")]
-        [Tooltip("If the character is grounded or not. Not part of the CharacterController built in grounded check")]
-        public bool Grounded = true;
-
-        [Tooltip("Useful for rough ground")]
-        public float GroundedOffset = -0.14f;
-
-        [Tooltip("The radius of the grounded check. Should match the radius of the CharacterController")]
-        public float GroundedRadius = 0.28f;
-
-        [Tooltip("What layers the character uses as ground")]
-        public LayerMask GroundLayers;
-
         [Header("Cinemachine")]
-        [Tooltip("The follow target set in the Cinemachine Virtual Camera that the camera will follow")]
         public GameObject CinemachineCameraTarget;
-
-        [Tooltip("How far in degrees can you move the camera up")]
         public float TopClamp = 70.0f;
-
-        [Tooltip("How far in degrees can you move the camera down")]
         public float BottomClamp = -30.0f;
-
-        [Tooltip("Additional degress to override the camera. Useful for fine tuning camera position when locked")]
         public float CameraAngleOverride = 0.0f;
-
-        [Tooltip("For locking the camera position on all axis")]
         public bool LockCameraPosition = false;
 
-        // cinemachine
-        private float _cinemachineTargetYaw;
-        private float _cinemachineTargetPitch;
-
-        // player
-        private float _speed;
-        private float _animationBlend;
-        private float _targetRotation = 0.0f;
-        private float _rotationVelocity;
-        private float _verticalVelocity;
-        private float _terminalVelocity = -53.0f;
-
-        // timeout deltatime
-        private float _jumpTimeoutDelta;
-        private float _fallTimeoutDelta;
-
-        // animation IDs
-        private int _animIDSpeed;
-        private int _animIDGrounded;
-        private int _animIDJump;
-        private int _animIDFreeFall;
-        private int _animIDMotionSpeed;
-        private int _animIDMoveX;
-        private int _animIDMoveY;
-        private Vector3 _strafeDirection = Vector3.forward;
-
-        private Animator _animator;
-        private CharacterController _controller;
-        private Zombiez.Core.InputManager _input;
-        private GameObject _mainCamera;
-
-        private const float _threshold = 0.01f;
-
-        private bool _hasAnimator;
-
-        private bool IsCurrentDeviceMouse => _input == null || _input.IsPointerDevice;
-
-
-        // Feet follow the animation while jumping or falling.
-        public bool AllowsFootIK => !Locked && Grounded && _verticalVelocity <= 0f;
+        [Header("Camera auto follow")]
+        [Tooltip("Swing the camera behind the direction of travel when you are not moving it yourself.")]
+        public bool AutoFollowCamera = true;
+        [Tooltip("Seconds after the last look input before the camera starts following.")]
+        public float FollowDelay = 1f;
+        [Tooltip("How quickly the camera swings round. Higher is faster.")]
+        public float FollowSharpness = 1.5f;
+        [Tooltip("Downward tilt the camera settles to while following.")]
+        public float FollowPitch = 10f;
 
         /// <summary>Set by PlayerTraversal while an animation is moving the character.</summary>
         public bool Locked { get; set; }
 
-        /// <summary>Above zero, caps movement at this speed and disables jumping (crouching).</summary>
-        public float SpeedLimit { get; set; }
+        /// <summary>Set by PlayerTraversal, which also resizes the capsule.</summary>
+        public bool Crouching { get; set; }
 
-        /// <summary>Keeps the locomotion blend in step after an animation has moved the character.</summary>
-        public void SetAnimationSpeed(float speed) => _animationBlend = speed;
+        public bool Strafe => AlwaysStrafe || IsAiming;
 
-        private void Awake()
+        public bool AllowsFootIK => !Locked && Grounded && _verticalVelocity <= 0f;
+
+        public bool IsAiming
         {
-            // get a reference to our main camera
-            if (_mainCamera == null)
+            get
             {
-                _mainCamera = GameObject.FindGameObjectWithTag("MainCamera");
+#if ENABLE_INPUT_SYSTEM
+                return (Mouse.current != null && Mouse.current.rightButton.isPressed) ||
+                       (Gamepad.current != null && Gamepad.current.leftTrigger.isPressed);
+#else
+                return false;
+#endif
             }
         }
 
+        private static readonly int ForwardId = Animator.StringToHash("Forward");
+        private static readonly int TurnId = Animator.StringToHash("Turn");
+        private static readonly int CrouchId = Animator.StringToHash("Crouch");
+        private static readonly int OnGroundId = Animator.StringToHash("OnGround");
+        private static readonly int JumpId = Animator.StringToHash("Jump");
+        private static readonly int JumpLegId = Animator.StringToHash("JumpLeg");
+        private static readonly int StrafeId = Animator.StringToHash("Strafe");
+        private static readonly int MoveXId = Animator.StringToHash("MoveX");
+        private static readonly int MoveYId = Animator.StringToHash("MoveY");
+
+        private Animator _animator;
+        private CharacterController _controller;
+        private Zombiez.Core.InputManager _input;
+        private Transform _camera;
+
+        private Vector3 _horizontalVelocity;
+        private float _verticalVelocity;
+        private float _rotationVelocity;
+        private float _jumpTimer;
+        private float _cameraYaw;
+        private float _cameraPitch;
+        private float _timeSinceLook;
+        private float _slopeSpeed = 1f;
+        private float _maxRun = 1f;
+
         private void Start()
         {
-            _cinemachineTargetYaw = CinemachineCameraTarget.transform.rotation.eulerAngles.y;
-
-            _hasAnimator = TryGetComponent(out _animator);
+            _animator = GetComponent<Animator>();
             _controller = GetComponent<CharacterController>();
             _input = GetComponent<Zombiez.Core.InputManager>();
+            _camera = Camera.main != null ? Camera.main.transform : transform;
+            _cameraYaw = CinemachineCameraTarget.transform.rotation.eulerAngles.y;
 
-            AssignAnimationIDs();
-
-            // reset our timeouts on start
-            _jumpTimeoutDelta = JumpTimeout;
-            _fallTimeoutDelta = FallTimeout;
+            // OnAnimatorMove decides how the root motion is used.
+            _animator.applyRootMotion = true;
         }
 
         private void Update()
         {
-            _hasAnimator = TryGetComponent(out _animator);
+            float deltaTime = Time.deltaTime;
+            if (deltaTime <= 0f)
+                return;
 
             if (Locked)
             {
                 _input.jump = false;
                 _verticalVelocity = -2f;
+                _horizontalVelocity = Vector3.zero;
+                _animator.speed = 1f;
                 return;
             }
 
-            if (SpeedLimit > 0f)
-                _input.jump = false;
+            CheckGround(deltaTime);
 
-            JumpAndGravity();
-            GroundedCheck();
-            Move();
+            // Camera relative input.
+            Vector3 forward = Vector3.Scale(_camera.forward, new Vector3(1f, 0f, 1f)).normalized;
+            Vector3 move = _input.move.y * forward + _input.move.x * _camera.right;
+            move = Vector3.ClampMagnitude(move, 1f);
+
+            UpdateSlope(move, deltaTime);
+
+            if (Strafe)
+                UpdateStrafe(move, deltaTime);
+            else
+                UpdateForwardAndTurn(move, deltaTime);
+
+            ApplyJumpAndGravity();
+            UpdateAnimator(move);
+
+            // Root motion moves a grounded character in OnAnimatorMove; the rest is moved here.
+            if (Strafe || !Grounded)
+                _controller.Move((_horizontalVelocity + Vector3.up * _verticalVelocity) * deltaTime);
+
+            _verticalVelocity += Gravity * deltaTime;
         }
 
-        private void LateUpdate()
+        private void LateUpdate() => CameraRotation();
+
+        private void CheckGround(float deltaTime)
         {
-            CameraRotation();
+            _jumpTimer -= deltaTime;
+
+            Vector3 sphere = transform.position + Vector3.down * GroundedOffset;
+            Grounded = _verticalVelocity <= 0f &&
+                Physics.CheckSphere(sphere, GroundedRadius, GroundLayers, QueryTriggerInteraction.Ignore);
+
+            if (Grounded)
+                _verticalVelocity = -2f;
         }
 
-        private void AssignAnimationIDs()
+        // Stair treads are flat, so surface normals say nothing about them. Comparing the
+        // ground height ahead and behind works for stairs and hills alike.
+        private void UpdateSlope(Vector3 move, float deltaTime)
         {
-            _animIDSpeed = Animator.StringToHash("Speed");
-            _animIDGrounded = Animator.StringToHash("Grounded");
-            _animIDJump = Animator.StringToHash("Jump");
-            _animIDFreeFall = Animator.StringToHash("FreeFall");
-            _animIDMotionSpeed = Animator.StringToHash("MotionSpeed");
-            _animIDMoveX = Animator.StringToHash("MoveX");
-            _animIDMoveY = Animator.StringToHash("MoveY");
-        }
+            float speed = 1f;
+            float maxRun = 1f;
+            const float reach = 0.45f;
 
-        private void GroundedCheck()
-        {
-            // set sphere position, with offset
-            Vector3 spherePosition = new Vector3(transform.position.x, transform.position.y - GroundedOffset,
-                transform.position.z);
-            Grounded = Physics.CheckSphere(spherePosition, GroundedRadius, GroundLayers,
-                QueryTriggerInteraction.Ignore);
-
-            // update animator if using character
-            if (_hasAnimator)
+            if (SlowOnSlopes && Grounded && move.sqrMagnitude > 0.01f)
             {
-                _animator.SetBool(_animIDGrounded, Grounded);
+                Vector3 step = move.normalized * reach;
+                if (GroundHeight(transform.position + step, out float ahead) &&
+                    GroundHeight(transform.position - step, out float behind))
+                {
+                    float angle = Mathf.Atan2(ahead - behind, reach * 2f) * Mathf.Rad2Deg;
+                    float steepness = Mathf.InverseLerp(5f, SteepAngle, Mathf.Abs(angle));
+
+                    // Anything far steeper is a wall or a drop, not something to walk up.
+                    if (Mathf.Abs(angle) < 50f)
+                    {
+                        speed = Mathf.Lerp(1f, angle > 0f ? UphillSpeed : DownhillSpeed, steepness);
+                        if (angle > 0f)
+                            maxRun = Mathf.Lerp(1f, UphillMaxRun, steepness);
+                    }
+                }
             }
+
+            _slopeSpeed = Mathf.MoveTowards(_slopeSpeed, speed, 1.5f * deltaTime);
+            _maxRun = Mathf.MoveTowards(_maxRun, maxRun, 1.5f * deltaTime);
+        }
+
+        private bool GroundHeight(Vector3 position, out float height)
+        {
+            bool found = Physics.Raycast(position + Vector3.up * 0.8f, Vector3.down, out RaycastHit hit, 1.6f,
+                GroundLayers, QueryTriggerInteraction.Ignore);
+            height = hit.point.y;
+            return found;
+        }
+
+        private void UpdateForwardAndTurn(Vector3 move, float deltaTime)
+        {
+            // Walk by default; sprint to run.
+            if (!_input.sprint)
+                move *= 0.5f;
+            move = Vector3.ClampMagnitude(move, _maxRun);
+
+            Vector3 local = transform.InverseTransformDirection(move);
+            float turn = Mathf.Atan2(local.x, local.z);
+            float amount = Mathf.Max(local.z, 0f);
+
+            float turnSpeed = Mathf.Lerp(StationaryTurnSpeed, MovingTurnSpeed, amount);
+            transform.Rotate(0f, turn * turnSpeed * deltaTime, 0f);
+
+            _animator.SetFloat(ForwardId, amount, 0.1f, deltaTime);
+            _animator.SetFloat(TurnId, turn, 0.1f, deltaTime);
+        }
+
+        private void UpdateStrafe(Vector3 move, float deltaTime)
+        {
+            float yaw = Mathf.SmoothDampAngle(
+                transform.eulerAngles.y, _camera.eulerAngles.y, ref _rotationVelocity, RotationSmoothTime);
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+
+            float speed = Crouching ? CrouchSpeed : _input.sprint ? SprintSpeed : MoveSpeed;
+            speed *= _slopeSpeed;
+            if (Grounded)
+                _horizontalVelocity = move * speed;
+
+            Vector3 local = transform.InverseTransformDirection(move * speed);
+            _animator.SetFloat(MoveXId, local.x, 0.1f, deltaTime);
+            _animator.SetFloat(MoveYId, local.z, 0.1f, deltaTime);
+        }
+
+        private void ApplyJumpAndGravity()
+        {
+            if (_input.jump && Grounded && !Crouching && _jumpTimer <= 0f)
+            {
+                _verticalVelocity = Mathf.Sqrt(JumpHeight * -2f * Gravity);
+                _jumpTimer = JumpTimeout;
+                Grounded = false;
+            }
+
+            _input.jump = false;
+        }
+
+        private void UpdateAnimator(Vector3 move)
+        {
+            _animator.SetBool(CrouchId, Crouching);
+            _animator.SetBool(OnGroundId, Grounded);
+            _animator.SetBool(StrafeId, Strafe);
+
+            if (!Grounded)
+            {
+                _animator.SetFloat(JumpId, _verticalVelocity);
+            }
+            else
+            {
+                // Leaves the trailing leg behind in the jump animation.
+                float cycle = Mathf.Repeat(
+                    _animator.GetCurrentAnimatorStateInfo(0).normalizedTime + RunCycleLegOffset, 1f);
+                _animator.SetFloat(JumpLegId, (cycle < 0.5f ? 1f : -1f) * _animator.GetFloat(ForwardId));
+            }
+
+            // Slowing playback slows the steps and the root motion together.
+            _animator.speed = Grounded && !Strafe && move.sqrMagnitude > 0f ? AnimSpeedMultiplier * _slopeSpeed : 1f;
+        }
+
+        private void OnAnimatorMove()
+        {
+            // PlayerTraversal handles root motion while Locked; strafing is moved by script.
+            if (Locked || Strafe || !Grounded || Time.deltaTime <= 0f)
+                return;
+
+            Vector3 delta = _animator.deltaPosition * MoveSpeedMultiplier;
+            delta.y = 0f;
+
+            // Remembered so a jump keeps its momentum.
+            _horizontalVelocity = delta / Time.deltaTime;
+            _controller.Move(delta + Vector3.up * (_verticalVelocity * Time.deltaTime));
         }
 
         private void CameraRotation()
         {
-            // if there is an input and camera position is not fixed
-            if (_input.look.sqrMagnitude >= _threshold && !LockCameraPosition)
+            if (_input.look.sqrMagnitude >= 0.01f && !LockCameraPosition)
             {
-                //Don't multiply mouse input by Time.deltaTime;
-                float deltaTimeMultiplier = IsCurrentDeviceMouse ? 1.0f : Time.deltaTime;
-
-                _cinemachineTargetYaw += _input.look.x * deltaTimeMultiplier;
-                _cinemachineTargetPitch += _input.look.y * deltaTimeMultiplier;
-            }
-
-            // clamp our rotations so our values are limited 360 degrees
-            _cinemachineTargetYaw = ClampAngle(_cinemachineTargetYaw, float.MinValue, float.MaxValue);
-            _cinemachineTargetPitch = ClampAngle(_cinemachineTargetPitch, BottomClamp, TopClamp);
-
-            // Cinemachine will follow this target
-            CinemachineCameraTarget.transform.rotation = Quaternion.Euler(_cinemachineTargetPitch + CameraAngleOverride,
-                _cinemachineTargetYaw, 0.0f);
-        }
-
-        private void Move()
-        {
-            // set target speed based on move speed, sprint speed and if sprint is pressed
-            float targetSpeed = _input.sprint ? SprintSpeed : MoveSpeed;
-
-            if (SpeedLimit > 0f) targetSpeed = Mathf.Min(targetSpeed, SpeedLimit);
-
-            // a simplistic acceleration and deceleration designed to be easy to remove, replace, or iterate upon
-
-            // note: Vector2's == operator uses approximation so is not floating point error prone, and is cheaper than magnitude
-            // if there is no input, set the target speed to 0
-            if (_input.move == Vector2.zero) targetSpeed = 0.0f;
-
-            // a reference to the players current horizontal velocity
-            float currentHorizontalSpeed = new Vector3(_controller.velocity.x, 0.0f, _controller.velocity.z).magnitude;
-
-            float speedOffset = 0.1f;
-            float inputMagnitude = _input.analogMovement ? _input.move.magnitude : 1f;
-
-            float changeRate = targetSpeed > 0f ? SpeedChangeRate : StopRate;
-
-            // accelerate or decelerate to target speed
-            if (currentHorizontalSpeed < targetSpeed - speedOffset ||
-                currentHorizontalSpeed > targetSpeed + speedOffset)
-            {
-                // creates curved result rather than a linear one giving a more organic speed change
-                // note T in Lerp is clamped, so we don't need to clamp our speed
-                _speed = Mathf.Lerp(currentHorizontalSpeed, targetSpeed * inputMagnitude,
-                    Time.deltaTime * changeRate);
-
-                // round speed to 3 decimal places
-                _speed = Mathf.Round(_speed * 1000f) / 1000f;
+                // Mouse input is already per frame.
+                float multiplier = _input.IsPointerDevice ? 1.0f : Time.deltaTime;
+                _cameraYaw += _input.look.x * multiplier;
+                _cameraPitch += _input.look.y * multiplier;
+                _timeSinceLook = 0f;
             }
             else
             {
-                _speed = targetSpeed;
+                _timeSinceLook += Time.deltaTime;
+                FollowMovement();
             }
 
-            _animationBlend = Mathf.Lerp(_animationBlend, targetSpeed, Time.deltaTime * changeRate);
-            if (_animationBlend < 0.01f) _animationBlend = 0f;
+            _cameraYaw = Mathf.Repeat(_cameraYaw, 360f);
+            _cameraPitch = Mathf.Clamp(_cameraPitch, BottomClamp, TopClamp);
 
-            // normalise input direction
-            Vector3 inputDirection = new Vector3(_input.move.x, 0.0f, _input.move.y).normalized;
-
-            // note: Vector2's != operator uses approximation so is not floating point error prone, and is cheaper than magnitude
-            // if there is a move input rotate player when the player is moving
-            if (_input.move != Vector2.zero)
-            {
-                _targetRotation = Mathf.Atan2(inputDirection.x, inputDirection.z) * Mathf.Rad2Deg +
-                                  _mainCamera.transform.eulerAngles.y;
-                float facing = Strafe ? _mainCamera.transform.eulerAngles.y : _targetRotation;
-                float rotation = Mathf.SmoothDampAngle(transform.eulerAngles.y, facing, ref _rotationVelocity,
-                    RotationSmoothTime);
-                _strafeDirection = Quaternion.Euler(0.0f, _targetRotation, 0.0f) * Vector3.forward;
-
-                // rotate to face input direction relative to camera position
-                transform.rotation = Quaternion.Euler(0.0f, rotation, 0.0f);
-            }
-
-
-            // Strafing follows the input. Otherwise move the way the body faces, so turns curve.
-            Vector3 targetDirection = Strafe ? _strafeDirection : transform.forward;
-
-            // move the player
-            _controller.Move(targetDirection.normalized * (_speed * Time.deltaTime) +
-                             new Vector3(0.0f, _verticalVelocity, 0.0f) * Time.deltaTime);
-
-            // update animator if using character
-            if (_hasAnimator)
-            {
-                _animator.SetFloat(_animIDSpeed, _animationBlend);
-                _animator.SetFloat(_animIDMotionSpeed, inputMagnitude);
-
-                // The 8-way blend trees take the movement relative to the body, in m/s.
-                Vector3 local = Strafe ? transform.InverseTransformDirection(_strafeDirection) : Vector3.forward;
-                _animator.SetFloat(_animIDMoveX, local.x * _animationBlend, 0.1f, Time.deltaTime);
-                _animator.SetFloat(_animIDMoveY, local.z * _animationBlend, 0.1f, Time.deltaTime);
-            }
+            CinemachineCameraTarget.transform.rotation =
+                Quaternion.Euler(_cameraPitch + CameraAngleOverride, _cameraYaw, 0.0f);
         }
 
-        private void JumpAndGravity()
+        private void FollowMovement()
         {
-            if (Grounded)
-            {
-                // reset the fall timeout timer
-                _fallTimeoutDelta = FallTimeout;
+            if (!AutoFollowCamera || LockCameraPosition || IsAiming || Locked || _timeSinceLook < FollowDelay)
+                return;
 
-                // update animator if using character
-                if (_hasAnimator)
-                {
-                    _animator.SetBool(_animIDJump, false);
-                    _animator.SetBool(_animIDFreeFall, false);
-                }
+            Vector3 velocity = _controller.velocity;
+            velocity.y = 0f;
+            if (velocity.sqrMagnitude < 0.25f)
+                return;
 
-                // stop our velocity dropping infinitely when grounded
-                if (_verticalVelocity < 0.0f)
-                {
-                    _verticalVelocity = -2f;
-                }
+            float heading = Mathf.Atan2(velocity.x, velocity.z) * Mathf.Rad2Deg;
 
-                // Jump
-                if (_input.jump && _jumpTimeoutDelta <= 0.0f)
-                {
-                    // the square root of H * -2 * G = how much velocity needed to reach desired height
-                    _verticalVelocity = Mathf.Sqrt(JumpHeight * -2f * Gravity);
+            // Running towards the camera leaves it where it is, rather than whipping it round.
+            if (Mathf.Abs(Mathf.DeltaAngle(_cameraYaw, heading)) > 150f)
+                return;
 
-                    // update animator if using character
-                    if (_hasAnimator)
-                    {
-                        _animator.SetBool(_animIDJump, true);
-                    }
-                }
-
-                // jump timeout
-                if (_jumpTimeoutDelta >= 0.0f)
-                {
-                    _jumpTimeoutDelta -= Time.deltaTime;
-                }
-            }
-            else
-            {
-                // reset the jump timeout timer
-                _jumpTimeoutDelta = JumpTimeout;
-
-                // fall timeout
-                if (_fallTimeoutDelta >= 0.0f)
-                {
-                    _fallTimeoutDelta -= Time.deltaTime;
-                }
-                else
-                {
-                    // update animator if using character
-                    if (_hasAnimator)
-                    {
-                        _animator.SetBool(_animIDFreeFall, true);
-                    }
-                }
-
-                // if we are not grounded, do not jump
-                _input.jump = false;
-            }
-
-            // apply gravity over time if above terminal (multiply by delta time twice to linearly speed up over time)
-            if (_verticalVelocity > _terminalVelocity)
-            {
-                _verticalVelocity += Gravity * Time.deltaTime;
-            }
+            float blend = 1f - Mathf.Exp(-FollowSharpness * Time.deltaTime);
+            _cameraYaw = Mathf.LerpAngle(_cameraYaw, heading, blend);
+            _cameraPitch = Mathf.Lerp(_cameraPitch, FollowPitch, blend);
         }
 
-        private static float ClampAngle(float lfAngle, float lfMin, float lfMax)
-        {
-            if (lfAngle < -360f) lfAngle += 360f;
-            if (lfAngle > 360f) lfAngle -= 360f;
-            return Mathf.Clamp(lfAngle, lfMin, lfMax);
-        }
-
-        private void OnDrawGizmosSelected()
-        {
-            Color transparentGreen = new Color(0.0f, 1.0f, 0.0f, 0.35f);
-            Color transparentRed = new Color(1.0f, 0.0f, 0.0f, 0.35f);
-
-            if (Grounded) Gizmos.color = transparentGreen;
-            else Gizmos.color = transparentRed;
-
-            // when selected, draw a gizmo in the position of, and matching radius of, the grounded collider
-            Gizmos.DrawSphere(
-                new Vector3(transform.position.x, transform.position.y - GroundedOffset, transform.position.z),
-                GroundedRadius);
-        }
-
+        // Called by animation events on the locomotion clips.
         private void OnFootstep(AnimationEvent animationEvent)
         {
-            if (animationEvent.animatorClipInfo.weight > 0.5f)
+            if (animationEvent.animatorClipInfo.weight > 0.5f && FootstepAudioClips.Length > 0)
             {
-                if (FootstepAudioClips.Length > 0)
-                {
-                    var index = Random.Range(0, FootstepAudioClips.Length);
-                    AudioSource.PlayClipAtPoint(FootstepAudioClips[index], transform.TransformPoint(_controller.center), FootstepAudioVolume);
-                }
+                AudioClip clip = FootstepAudioClips[Random.Range(0, FootstepAudioClips.Length)];
+                AudioSource.PlayClipAtPoint(clip, transform.TransformPoint(_controller.center), FootstepAudioVolume);
             }
         }
 
         private void OnLand(AnimationEvent animationEvent)
         {
             if (animationEvent.animatorClipInfo.weight > 0.5f)
-            {
                 AudioSource.PlayClipAtPoint(LandingAudioClip, transform.TransformPoint(_controller.center), FootstepAudioVolume);
-            }
         }
     }
 }

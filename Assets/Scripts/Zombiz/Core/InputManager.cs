@@ -75,9 +75,12 @@ namespace Zombiez.Core
             JumpInput(value.isPressed);
         }
 
-        public void OnSprint(InputValue value)
+        // Send Messages does not report a Button action's release, so sprint is polled.
+        private void Update()
         {
-            SprintInput(value.isPressed);
+            InputAction sprintAction = _playerInput != null ? _playerInput.actions?.FindAction("Sprint") : null;
+            if (sprintAction != null)
+                SprintInput(sprintAction.IsPressed());
         }
 
         // Called by PlayerInput (Send Messages behavior) when the active control scheme changes.

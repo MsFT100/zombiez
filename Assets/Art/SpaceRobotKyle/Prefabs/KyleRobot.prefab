@@ -1264,7 +1264,7 @@ Animator:
   m_GameObject: {fileID: 3862277631971027947}
   m_Enabled: 1
   m_Avatar: {fileID: 9000000, guid: b1787a7070753594996dac074aee4532, type: 3}
-  m_Controller: {fileID: 9100000, guid: 40db3173a05ae3242b1c182a09b0a183, type: 2}
+  m_Controller: {fileID: 9100000, guid: e2cf68ff4b1ffda45a77f7307dd789b9, type: 2}
   m_CullingMode: 1
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
@@ -1313,11 +1313,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26e54e5a728a9234ab24fcf1460ed8a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  MovingTurnSpeed: 360
+  StationaryTurnSpeed: 180
+  MoveSpeedMultiplier: 1
+  AnimSpeedMultiplier: 1
+  RunCycleLegOffset: 0.2
+  AlwaysStrafe: 0
   MoveSpeed: 2
   SprintSpeed: 5.335
+  CrouchSpeed: 0.85
   RotationSmoothTime: 0.2
-  SpeedChangeRate: 4
-  StopRate: 6
+  JumpHeight: 1.2
+  Gravity: -15
+  JumpTimeout: 0.3
+  Grounded: 1
+  GroundedOffset: -0.14
+  GroundedRadius: 0.28
+  GroundLayers:
+    serializedVersion: 2
+    m_Bits: 1
   LandingAudioClip: {fileID: 8300000, guid: ff697d3070687ce4583faa0561a145a2, type: 3}
   FootstepAudioClips:
   - {fileID: 8300000, guid: 72f526a6a9890f643a88e85a61c86c8a, type: 3}
@@ -1331,16 +1345,6 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 274649b0e221539409070ebf6c18918b, type: 3}
   - {fileID: 8300000, guid: a3194b8bbc96ef84fab1f98f4b7dae3e, type: 3}
   FootstepAudioVolume: 0.3
-  JumpHeight: 1.2
-  Gravity: -15
-  JumpTimeout: 0.3
-  FallTimeout: 0.15
-  Grounded: 1
-  GroundedOffset: -0.14
-  GroundedRadius: 0.28
-  GroundLayers:
-    serializedVersion: 2
-    m_Bits: 1
   CinemachineCameraTarget: {fileID: 9053250293666259648}
   TopClamp: 70
   BottomClamp: -30
@@ -1514,9 +1518,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Zombiez.Player::Zombiez.Player.PlayerTraversal
   EnableCrouch: 1
   EnableVaulting: 1
-  EnableTurns: 1
-  EnableStartStop: 1
-  CrouchSpeed: 0.85
   CrouchHeight: 1.2
   ProbeDistance: 1
   RunningProbeDistance: 1.6
