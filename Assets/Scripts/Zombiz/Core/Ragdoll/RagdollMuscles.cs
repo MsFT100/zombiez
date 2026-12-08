@@ -1,5 +1,8 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
 
 namespace Zombiez
 {
@@ -30,10 +33,50 @@ namespace Zombiez
         [Tooltip("How quickly it recovers at full and at no health. Higher is faster.")]
         public Vector2 FlinchRecovery = new Vector2(16f, 8f);
 
+        [Header("Joint limits")]
+        [Tooltip("How firmly a joint pushes back at the end of its range.")]
+        [Min(0f)] public float LimitSpring = 600f;
+        [Min(0f)] public float LimitDamper = 30f;
+
+        [Header("Knockdown")]
+        [Tooltip("Hits only floor the character at or below this share of health.")]
+        [Range(0f, 1f)] public float KnockdownBelowHealth = 0.3f;
+        [Min(0f)] public float KnockdownImpulse = 30f;
+        [Range(0f, 1f)] public float KnockdownTone = 0.6f;
+        [Min(0.1f)] public float KnockdownTime = 1.5f;
+        [Tooltip("Longer stand up clips are sped up to fit.")]
+        [Min(0.5f)] public float MaxGetUpTime = 2.5f;
+        [Tooltip("Seconds to blend from the fallen body into the stand up clip.")]
+        [Min(0.05f)] public float GetUpBlend = 0.4f;
+        [Min(0f)] public float KnockdownCooldown = 3f;
+
         [Header("Body")]
         [Min(1f)] public float TotalMass = 75f;
 
-        public bool IsActive { get; private set; }
+        /// <summary>True from the moment of a fall until back on the animation.</summary>
+        public bool IsActive => _state != State.Animated;
+
+        /// <summary>Raised when a knocked down character is back on its feet.</summary>
+        public event Action Recovered;
+
+        private const int MaxSimulatedCorpses = 8;
+        private static readonly List<RagdollMuscles> Corpses = new List<RagdollMuscles>();
+
+        private enum State { Animated, Down, GettingUp, Dead }
+
+        private State _state;
+        private Transform _root;
+        private float _still;
+        private float _nextKnockdown;
+        private Vector3 _hipsStart;
+        private float _blendTime;
+        private float _clipTime;
+        private float _clipSpeed;
+        private float _clipLength;
+        private bool _rootMotion;
+        private PlayableGraph _graph;
+        private AnimationClipPlayable _clip;
+        private readonly List<(Transform bone, Quaternion rotation)> _pose = new List<(Transform, Quaternion)>();
 
         private struct Muscle
         {
@@ -120,6 +163,9 @@ namespace Zombiez
         // After the animator has posed the bones, so the flinch sits on top of the animation.
         private void LateUpdate()
         {
+            if (_state == State.GettingUp)
+                BlendUp();
+
             if (IsActive || _flinching.Count == 0)
                 return;
 
@@ -141,18 +187,66 @@ namespace Zombiez
             _flinchSpeed = 0f;
         }
 
-        /// <summary>Hands the body over to physics.</summary>
-        public void Activate(Vector3 velocity, DamageInfo hit)
+        /// <summary>Whether a hit that did not kill should still floor the character.</summary>
+        public bool ShouldKnockDown(DamageInfo hit, float healthFraction) =>
+            _state == State.Animated && _bodies.Count > 0 && Time.time >= _nextKnockdown &&
+            hit.HasHit && hit.Impulse >= KnockdownImpulse && healthFraction <= KnockdownBelowHealth;
+
+        /// <summary>Falls, then gets back up. <paramref name="root"/> follows the body.</summary>
+        public void KnockDown(Transform root, Vector3 velocity, DamageInfo hit)
         {
-            if (IsActive || _bodies.Count == 0)
+            if (_state != State.Animated || _bodies.Count == 0)
                 return;
 
-            IsActive = true;
+            _root = root;
+            _state = State.Down;
+            Simulate(velocity, hit);
+            SetTone(KnockdownTone);
+        }
+
+        /// <summary>Hands the body over to physics for good.</summary>
+        public void Die(Vector3 velocity, DamageInfo hit)
+        {
+            if (_state == State.Dead || _bodies.Count == 0)
+                return;
+
+            CancelGetUp();
+
+            // Someone already on the ground just goes limp.
+            if (_state != State.Down)
+                Simulate(velocity, hit);
+
+            _state = State.Dead;
+            _elapsed = 0f;
+            _still = 0f;
+            SetTone(StartTone);
+
+            Corpses.Add(this);
+            while (Corpses.Count > MaxSimulatedCorpses)
+                Corpses[0].Freeze();
+        }
+
+        /// <summary>Returns the body to the animator at once.</summary>
+        public void Restore()
+        {
+            if (_state == State.Animated)
+                return;
+
+            CancelGetUp();
+            Corpses.Remove(this);
+            _state = State.Animated;
+            SetSimulated(false);
+            _animator.enabled = true;
+            _animator.Rebind();
+        }
+
+        private void Simulate(Vector3 velocity, DamageInfo hit)
+        {
             ClearFlinch();
             _elapsed = 0f;
+            _still = 0f;
             _animator.enabled = false;
             SetSimulated(true);
-            SetTone(StartTone);
 
             foreach (Rigidbody body in _bodies)
                 body.linearVelocity = velocity;
@@ -161,25 +255,214 @@ namespace Zombiez
                 Closest(hit.Point).AddForceAtPosition(hit.Direction * hit.Impulse, hit.Point, ForceMode.Impulse);
         }
 
-        /// <summary>Returns the body to the animator.</summary>
-        public void Deactivate()
-        {
-            if (!IsActive)
-                return;
-
-            IsActive = false;
-            SetSimulated(false);
-            _animator.enabled = true;
-            _animator.Rebind();
-        }
-
         private void FixedUpdate()
         {
-            if (!IsActive || _elapsed >= FadeTime)
+            if (_state != State.Down && _state != State.Dead)
+                return;
+
+            // Frozen corpses have nothing left to do.
+            if (_bodies[0].isKinematic)
                 return;
 
             _elapsed += Time.fixedDeltaTime;
-            SetTone(Mathf.Lerp(StartTone, RestingTone, _elapsed / FadeTime));
+            _still = IsStill() ? _still + Time.fixedDeltaTime : 0f;
+
+            if (_state == State.Down)
+            {
+                bool settled = _still > 0.3f && _elapsed >= KnockdownTime;
+                if (settled || _elapsed >= KnockdownTime * 3f)
+                    GetUp();
+                return;
+            }
+
+            if (_elapsed < FadeTime)
+                SetTone(Mathf.Lerp(StartTone, RestingTone, _elapsed / FadeTime));
+            else if (_still > 1f)
+                Freeze();
+        }
+
+        private bool IsStill()
+        {
+            foreach (Rigidbody body in _bodies)
+                if (body.linearVelocity.sqrMagnitude > 0.04f)
+                    return false;
+            return true;
+        }
+
+        private void Freeze()
+        {
+            Corpses.Remove(this);
+            SetSimulated(false);
+        }
+
+        // Picks the stand up clip that starts closest to how the body lies, turns the root to
+        // match, then blends from the fallen pose into that clip.
+        private void GetUp()
+        {
+            SetSimulated(false);
+
+            Transform hips = _bodies[0].transform;
+            Vector3 position = hips.position;
+            Quaternion rotation = hips.rotation;
+            (Vector3 heading, bool faceUp) = Lie();
+
+            _pose.Clear();
+            foreach (Transform bone in hips.GetComponentsInChildren<Transform>())
+                _pose.Add((bone, bone.localRotation));
+
+            _rootMotion = _animator.applyRootMotion;
+            _animator.applyRootMotion = false;
+            _animator.enabled = true;
+
+            Vector3 ground = position + Vector3.down * 0.15f;
+            if (Physics.Raycast(position + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 3f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                ground = hit.point;
+
+            AnimationClip clip = ChooseClip(faceUp);
+            if (clip != null)
+            {
+                Play(clip);
+                Vector3 clipHeading = Lie().heading;
+                _root.rotation = Quaternion.AngleAxis(
+                    Vector3.SignedAngle(clipHeading, heading, Vector3.up), Vector3.up) * _root.rotation;
+
+                Vector3 offset = position - hips.position;
+                offset.y = 0f;
+                _root.position += offset;
+            }
+            else
+            {
+                _root.position = position;
+            }
+
+            _root.position = new Vector3(_root.position.x, ground.y, _root.position.z);
+
+            // Put the body back where it fell, now measured from the moved root.
+            hips.SetPositionAndRotation(position, rotation);
+            _pose[0] = (hips, hips.localRotation);
+            _hipsStart = hips.localPosition;
+
+            _state = State.GettingUp;
+            _elapsed = 0f;
+            _clipTime = 0f;
+            _blendTime = clip != null ? GetUpBlend : 0.9f;
+        }
+
+        // Which way the head points along the ground, and whether the chest faces the sky.
+        private (Vector3 heading, bool faceUp) Lie()
+        {
+            Vector3 hips = _animator.GetBoneTransform(HumanBodyBones.Hips).position;
+            Vector3 spine = _animator.GetBoneTransform(HumanBodyBones.Head).position - hips;
+            Vector3 across = _animator.GetBoneTransform(HumanBodyBones.RightUpperLeg).position -
+                             _animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg).position;
+
+            return (Vector3.ProjectOnPlane(spine, Vector3.up), Vector3.Cross(across, spine).y > 0f);
+        }
+
+        private AnimationClip ChooseClip(bool faceUp)
+        {
+            GetUpClips library = Resources.Load<GetUpClips>("GetUpClips");
+            if (library == null || library.Clips == null)
+                return null;
+
+            var matching = new List<AnimationClip>();
+            AnimationClip any = null;
+
+            foreach (AnimationClip clip in library.Clips)
+            {
+                if (clip == null)
+                    continue;
+
+                any = clip;
+                Play(clip);
+                if (Lie().faceUp == faceUp)
+                    matching.Add(clip);
+            }
+
+            StopClip();
+            return matching.Count > 0 ? matching[UnityEngine.Random.Range(0, matching.Count)] : any;
+        }
+
+        // Shows the first frame of a clip at once, overriding the animator controller.
+        private void Play(AnimationClip clip)
+        {
+            StopClip();
+
+            _graph = PlayableGraph.Create("GetUp");
+            _graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            _clip = AnimationClipPlayable.Create(_graph, clip);
+            AnimationPlayableOutput.Create(_graph, "GetUp", _animator).SetSourcePlayable(_clip);
+
+            _clipLength = clip.length;
+            _clipSpeed = Mathf.Max(1f, clip.length / MaxGetUpTime);
+            _graph.Evaluate(0f);
+        }
+
+        private void StopClip()
+        {
+            if (_graph.IsValid())
+                _graph.Destroy();
+        }
+
+        private void BlendUp()
+        {
+            _elapsed += Time.deltaTime;
+            bool playing = _graph.IsValid();
+
+            if (playing)
+            {
+                _clipTime = Mathf.Min(_clipTime + Time.deltaTime * _clipSpeed, _clipLength);
+                _clip.SetTime(_clipTime);
+                _graph.Evaluate(0f);
+            }
+
+            float t = Mathf.SmoothStep(0f, 1f, _elapsed / _blendTime);
+            if (t < 1f)
+            {
+                foreach (var (bone, from) in _pose)
+                    bone.localRotation = Quaternion.Slerp(from, bone.localRotation, t);
+
+                Transform hips = _bodies[0].transform;
+                hips.localPosition = Vector3.Lerp(_hipsStart, hips.localPosition, t);
+            }
+
+            if (playing && _clipTime >= _clipLength)
+            {
+                // Ease from the last frame of the clip back to the animator controller.
+                for (int i = 0; i < _pose.Count; i++)
+                    _pose[i] = (_pose[i].bone, _pose[i].bone.localRotation);
+                _hipsStart = _bodies[0].transform.localPosition;
+
+                StopClip();
+                _elapsed = 0f;
+                _blendTime = 0.25f;
+                return;
+            }
+
+            if (playing || t < 1f)
+                return;
+
+            _animator.applyRootMotion = _rootMotion;
+            _state = State.Animated;
+            _nextKnockdown = Time.time + KnockdownCooldown;
+            Recovered?.Invoke();
+        }
+
+        // Death or a reset can cut a get up short.
+        private void CancelGetUp()
+        {
+            if (_state != State.GettingUp)
+                return;
+
+            StopClip();
+            _animator.applyRootMotion = _rootMotion;
+        }
+
+        private void OnDestroy()
+        {
+            StopClip();
+            Corpses.Remove(this);
         }
 
         private void SetTone(float tone)
@@ -259,7 +542,7 @@ namespace Zombiez
                 if (parent == null)
                     continue;
 
-                ConfigurableJoint joint = CreateJoint(body, parent);
+                ConfigurableJoint joint = CreateJoint(part.bone, part.end, body, parent);
                 Quaternion start = Quaternion.Inverse(parent.rotation) * body.rotation;
 
                 _muscles.Add(new Muscle
@@ -341,46 +624,79 @@ namespace Zombiez
             return null;
         }
 
-        private ConfigurableJoint CreateJoint(Rigidbody body, Rigidbody parent)
+        private ConfigurableJoint CreateJoint(HumanBodyBones bone, HumanBodyBones end, Rigidbody body, Rigidbody parent)
         {
-            if (body.TryGetComponent(out ConfigurableJoint existing))
-            {
-                existing.rotationDriveMode = RotationDriveMode.Slerp;
-                return existing;
-            }
-
-            // Until limits are tuned per joint, new joints get a loose symmetric range.
-            Vector3 axis = body.transform.InverseTransformDirection(transform.right);
-            Vector3 swingAxis = body.transform.InverseTransformDirection(transform.forward);
             Vector3 anchor = Vector3.zero;
-            float low = -120f, high = 120f, swing1 = 80f, swing2 = 80f;
-
             if (body.TryGetComponent(out CharacterJoint old))
             {
-                axis = old.axis;
-                swingAxis = old.swingAxis;
                 anchor = old.anchor;
-                low = old.lowTwistLimit.limit;
-                high = old.highTwistLimit.limit;
-                swing1 = old.swing1Limit.limit;
-                swing2 = old.swing2Limit.limit;
                 DestroyImmediate(old);
             }
 
-            var joint = body.gameObject.AddComponent<ConfigurableJoint>();
+            Transform tip = _animator.GetBoneTransform(end);
+            bool torso = bone == HumanBodyBones.Spine || bone == HumanBodyBones.Head;
+            Vector3 along = torso || tip == null
+                ? transform.up
+                : (tip.position - body.transform.position).normalized;
+
+            // X bends the joint (positive flexion), Y twists the bone, Z is sideways.
+            bool knee = bone == HumanBodyBones.LeftLowerLeg || bone == HumanBodyBones.RightLowerLeg;
+            Vector3 flexAxis = Vector3.Cross(along, knee ? -transform.forward : transform.forward).normalized;
+            JointRange range = RangeFor(bone);
+
+            if (!body.TryGetComponent(out ConfigurableJoint joint))
+                joint = body.gameObject.AddComponent<ConfigurableJoint>();
+
             joint.connectedBody = parent;
-            joint.axis = axis;
-            joint.secondaryAxis = swingAxis;
             joint.anchor = anchor;
+            joint.axis = body.transform.InverseTransformDirection(flexAxis);
+            joint.secondaryAxis = body.transform.InverseTransformDirection(along);
             joint.xMotion = joint.yMotion = joint.zMotion = ConfigurableJointMotion.Locked;
             joint.angularXMotion = joint.angularYMotion = joint.angularZMotion = ConfigurableJointMotion.Limited;
-            joint.lowAngularXLimit = new SoftJointLimit { limit = low };
-            joint.highAngularXLimit = new SoftJointLimit { limit = high };
-            joint.angularYLimit = new SoftJointLimit { limit = swing1 };
-            joint.angularZLimit = new SoftJointLimit { limit = swing2 };
+
+            // PhysX measures these angles the opposite way to Quaternion.AngleAxis.
+            joint.lowAngularXLimit = new SoftJointLimit { limit = -range.Flexion };
+            joint.highAngularXLimit = new SoftJointLimit { limit = range.Extension };
+            joint.angularYLimit = new SoftJointLimit { limit = range.Twist };
+            joint.angularZLimit = new SoftJointLimit { limit = range.Sideways };
+
+            var give = new SoftJointLimitSpring { spring = LimitSpring, damper = LimitDamper };
+            joint.angularXLimitSpring = give;
+            joint.angularYZLimitSpring = give;
+
             joint.rotationDriveMode = RotationDriveMode.Slerp;
             joint.projectionMode = JointProjectionMode.PositionAndRotation;
             return joint;
+        }
+
+        private struct JointRange
+        {
+            public float Extension, Flexion, Twist, Sideways;
+
+            public JointRange(float extension, float flexion, float twist, float sideways)
+            {
+                Extension = extension;
+                Flexion = flexion;
+                Twist = twist;
+                Sideways = sideways;
+            }
+        }
+
+        // Degrees from the bind pose.
+        private static JointRange RangeFor(HumanBodyBones bone)
+        {
+            switch (bone)
+            {
+                case HumanBodyBones.Spine: return new JointRange(20f, 45f, 20f, 20f);
+                case HumanBodyBones.Head: return new JointRange(40f, 50f, 45f, 35f);
+                case HumanBodyBones.LeftUpperArm:
+                case HumanBodyBones.RightUpperArm: return new JointRange(60f, 120f, 70f, 100f);
+                case HumanBodyBones.LeftLowerArm:
+                case HumanBodyBones.RightLowerArm: return new JointRange(5f, 145f, 70f, 5f);
+                case HumanBodyBones.LeftUpperLeg:
+                case HumanBodyBones.RightUpperLeg: return new JointRange(20f, 120f, 30f, 45f);
+                default: return new JointRange(5f, 140f, 10f, 5f); // Knees.
+            }
         }
 
         // targetRotation is measured from the starting pose, in the joint's own axes.

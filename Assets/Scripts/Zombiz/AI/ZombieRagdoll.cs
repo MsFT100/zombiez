@@ -3,12 +3,13 @@ using UnityEngine.AI;
 
 namespace Zombiez.AI
 {
-    /// <summary>Flinches a zombie on hits and ragdolls it on death.</summary>
+    /// <summary>Flinches, knocks down and kills a zombie's body, pausing its AI while it is down.</summary>
     [RequireComponent(typeof(AIHealth), typeof(NavMeshAgent))]
     public class ZombieRagdoll : MonoBehaviour
     {
         private AIHealth _health;
         private NavMeshAgent _agent;
+        private AIController _ai;
         private AIAnimator _animation;
         private RagdollMuscles _muscles;
         private DamageInfo _lastHit;
@@ -19,6 +20,7 @@ namespace Zombiez.AI
             _health = GetComponent<AIHealth>();
             _agent = GetComponent<NavMeshAgent>();
             _animation = GetComponent<AIAnimator>();
+            _ai = GetComponent<AIController>();
 
             Animator animator = GetComponentInChildren<Animator>();
             if (animator == null || !animator.isHuman)
@@ -30,6 +32,10 @@ namespace Zombiez.AI
             if (!animator.TryGetComponent(out _muscles))
                 _muscles = animator.gameObject.AddComponent<RagdollMuscles>();
 
+            _muscles.Recovered += OnRecovered;
+            if (!TryGetComponent(out ZombieLimbBlocker _))
+                gameObject.AddComponent<ZombieLimbBlocker>();
+
             _health.Damaged += OnDamaged;
             _health.Died += OnDied;
             _health.Revived += OnRevived;
@@ -40,6 +46,7 @@ namespace Zombiez.AI
             if (_muscles == null)
                 return;
 
+            _muscles.Recovered -= OnRecovered;
             _health.Damaged -= OnDamaged;
             _health.Died -= OnDied;
             _health.Revived -= OnRevived;
@@ -48,24 +55,38 @@ namespace Zombiez.AI
         private void OnDamaged(DamageInfo damage)
         {
             _lastHit = damage;
-            if (!_health.IsDead)
-                _muscles.Flinch(damage, _health.CurrentHealth / _health.MaxHealth);
+            if (_health.IsDead)
+                return;
+
+            float fraction = _health.CurrentHealth / _health.MaxHealth;
+            if (!_muscles.ShouldKnockDown(damage, fraction))
+            {
+                _muscles.Flinch(damage, fraction);
+                return;
+            }
+
+            SetControl(false);
+            _muscles.KnockDown(transform, Vector3.zero, damage);
         }
 
         private void OnDied()
         {
             SetControl(false);
-            _muscles.Activate(Vector3.zero, _lastHit);
+            _muscles.Die(Vector3.zero, _lastHit);
         }
 
         private void OnRevived()
         {
-            _muscles.Deactivate();
+            _muscles.Restore();
             SetControl(true);
         }
 
+        private void OnRecovered() => SetControl(true);
+
         private void SetControl(bool active)
         {
+            if (_ai != null)
+                _ai.enabled = active;
             if (_animation != null)
                 _animation.enabled = active;
             _agent.enabled = active;
